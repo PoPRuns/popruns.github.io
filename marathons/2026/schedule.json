@@ -256,7 +256,20 @@
     },
     {
       "day": 2,
-      "scheduled_time": "2026-10-25T20:00:00Z",
+      "scheduled_time": "2026-10-25T20:05:00Z",
+      "game": "PoP 2: The Shadow and the Flame",
+      "platform": "PC",
+      "players": [
+        "eien86"
+      ],
+      "category": "Any% (v1.1, TAS)",
+      "estimate": "0:25:00",
+      "setup_time": "",
+      "type": "run"
+    },
+    {
+      "day": 2,
+      "scheduled_time": "2026-10-25T20:30:00Z",
       "game": "Marathon Finale",
       "platform": "",
       "players": [],
