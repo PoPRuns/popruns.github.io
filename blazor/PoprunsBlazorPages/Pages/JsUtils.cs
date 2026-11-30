@@ -4,7 +4,11 @@ namespace PoprunsBlazorPages.Pages;
 
 public static class JsUtils
 {
-    private static async Task InvokeVoidAsync(IJSRuntime js, string identifier, params object?[]? args)
+    public static async Task RemoveTempNavbar(this IJSRuntime js) => await js.InvokeVoidAsync_("removeTempNavbar");
+
+    public static async Task SetFavicon(this IJSRuntime js, string href) => await js.InvokeVoidAsync_("setFavicon", href);
+
+    private static async Task InvokeVoidAsync_(this IJSRuntime js, string identifier, params object?[]? args)
     {
         try
         {
@@ -15,10 +19,5 @@ public static class JsUtils
             Console.WriteLine($"Failed to invoke JS function \"{identifier}\"");
             Console.WriteLine(e.Message);
         }
-    }
-
-    public static async Task SetFavicon(this IJSRuntime js, string href)
-    {
-        await InvokeVoidAsync(js, "setFavicon", href);
     }
 }
