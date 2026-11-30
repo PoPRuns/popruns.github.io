@@ -2,6 +2,8 @@
 <html>
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PoP1 IL Calculator</title>
     <link rel="icon" type="image/x-icon" href="https://cdn.discordapp.com/emojis/629434960285270017.webp?size=80&quality=lossless">
     <!-- Latest compiled and minified Bootstrap CSS -->
@@ -118,6 +120,53 @@
             outline: 1px solid var(--gold-border);
             height: 10px;
             border-radius: 2px;
+        }
+
+        /* Narrow screens: each label sits above its inputs, which stay on one line */
+        @media (max-width: 700px) {
+            .calc-container {
+                margin: 16px auto;
+                padding: 20px 10px;
+                text-align: center;
+            }
+
+            .calc-container table,
+            .calc-container tbody,
+            .calc-container tr,
+            .calc-container td {
+                display: block;
+            }
+
+            .calc-container td {
+                padding: 8px 0 0;
+                white-space: nowrap;
+            }
+
+            .calc-container td .ms-3 {
+                margin-left: 0.5rem !important;
+            }
+
+            .calc-container td input {
+                width: 56px !important;
+            }
+
+            .calc-container td select {
+                width: 78px !important;
+            }
+
+            .faq-section {
+                padding: 0 8px !important;
+                text-align: left;
+            }
+
+            #results {
+                width: 100%;
+            }
+
+            #infobox {
+                flex: 1;
+                min-width: 0;
+            }
         }
 
         /* Custom Scrollbars matching PoPRuns theme */

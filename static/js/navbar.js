@@ -6,7 +6,7 @@
     const NAVBAR_STYLE_ID = 'popruns-navbar-styles';
 
     const MARATHON_REGISTRY = [
-        { year: 2026, status: 'current', label: '2026', title: 'PoPRuns 11: "Ported to PC" (2026)', available: true },
+        { year: 2026, status: 'archive', label: '2026', title: 'PoPRuns 11: "Ported to PC" (2026)', available: true },
         { year: 2025, status: 'archive', label: '2025', title: 'PoPRuns 10: "The End" (2025)', available: true },
         { year: 2024, status: 'archive', label: '2024', title: 'PoPRuns 9: "Not a Setup but a Placebo" (2024)', available: true },
         { year: 2023, status: 'archive', label: '2023', title: 'PoPRuns 8: "Neutral Edition" (2023)', available: true },
@@ -79,17 +79,22 @@
             }
         });
 
-        const divider = document.createElement('div');
-        divider.className = 'nav-dropdown-divider';
-        menu.appendChild(divider);
-
-        const subheader = document.createElement('div');
-        subheader.className = 'nav-dropdown-subheader';
-        subheader.textContent = 'Archives (2016 - 2025)';
-        menu.appendChild(subheader);
+        // Only separate the sections when there is a current marathon
+        if (currentList.length) {
+            const divider = document.createElement('div');
+            divider.className = 'nav-dropdown-divider';
+            menu.appendChild(divider);
+        }
 
         // Archives
         const archiveList = MARATHON_REGISTRY.filter(m => m.status === 'archive');
+        const archiveYears = archiveList.map(m => m.year);
+
+        const subheader = document.createElement('div');
+        subheader.className = 'nav-dropdown-subheader';
+        subheader.textContent = `Archives (${Math.min(...archiveYears)} - ${Math.max(...archiveYears)})`;
+        menu.appendChild(subheader);
+
         archiveList.forEach(item => {
             if (item.available) {
                 const a = document.createElement('a');

@@ -228,10 +228,14 @@ a:focus {
 .window-popout-link {
 	background-color: black;
 	color: var(--gold);
-	display: block;
+	/* Centered with flex so that a long label can wrap instead of being cut off */
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	text-decoration: inherit;
 	flex: 1 1 auto;
-	line-height: 4em;
+	line-height: 1.2;
+	padding: 0 0.25em;
 	-webkit-transition: background-color 0.25s, color 0.25s;
 	transition: background-color 0.25s, color 0.25s;
 }
@@ -286,9 +290,28 @@ a:focus {
 
 
 @media only screen and (max-width: 900px) {
+	/* One continuous grid of cards: as many equal columns as fit */
+	.rows {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+		align-content: start;
+		gap: 1.5em;
+		padding: 1.5em 1em 2em;
+		box-sizing: border-box;
+	}
+
+	.main-items-container {
+		display: contents;
+	}
+
 	.main-item {
 		height: 19em;
-		margin: 1em;
+		width: auto;
+		max-width: none;
+	}
+
+	.window-popout-link {
+		font-size: 0.85em;
 	}
 
 	.main-item .window,

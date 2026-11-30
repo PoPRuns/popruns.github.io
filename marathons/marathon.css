@@ -846,6 +846,11 @@ popruns-marathon {
         width: 100%;
         max-width: 100%;
     }
+    /* In a column, the wider-screen flex-basis would become a height */
+    .search-input-wrap,
+    .select-input-wrap {
+        flex: none;
+    }
     .controls-right {
         flex-direction: column;
         align-items: stretch;
@@ -859,5 +864,74 @@ popruns-marathon {
     }
     .btn-toggle-format {
         flex: 1;
+    }
+}
+
+/* Narrow screens: each table row becomes a card, so nothing scrolls sideways */
+@media (max-width: 920px) {
+    .schedule-table,
+    .schedule-table tbody,
+    .schedule-table tr,
+    .schedule-table td {
+        display: block;
+    }
+    .schedule-table {
+        min-width: 0;
+    }
+    .schedule-table thead {
+        display: none;
+    }
+    .schedule-table .schedule-run-row,
+    .schedule-table .schedule-special-row {
+        display: grid;
+        grid-template-columns: 5.75rem minmax(0, 1fr);
+        align-content: start;
+        column-gap: 0.75rem;
+        row-gap: 0.35rem;
+        padding: 0.75rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .schedule-table .schedule-run-row > td,
+    .schedule-table .schedule-special-row > td {
+        grid-column: 2;
+        width: auto;
+        min-width: 0;
+        border-bottom: none;
+        border-radius: 0;
+    }
+    .schedule-table .schedule-run-row > td {
+        padding: 0;
+        text-align: left;
+    }
+    .schedule-table .schedule-run-row > td.col-schedule-time,
+    .schedule-table .schedule-special-row > td.col-schedule-time {
+        grid-column: 1;
+        padding: 0;
+        text-align: center;
+        white-space: normal;
+        align-self: center;
+    }
+    .schedule-table .schedule-run-row > td.col-schedule-time {
+        grid-row: 1 / span 4;
+    }
+    .schedule-table tbody tr.schedule-run-row:hover > td:not(.schedule-day-header-cell):not(.schedule-special-cell) {
+        background: transparent;
+    }
+    .schedule-table tbody tr.schedule-run-row:hover {
+        background: rgba(19, 41, 58, 0.6);
+    }
+    .schedule-runners-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .estimate-cell-wrap {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .estimate-tag::before {
+        content: "Est. ";
+        color: var(--text-muted);
+        font-weight: 400;
     }
 }

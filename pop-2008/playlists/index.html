@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PoP 2008 Playlists</title>
     <link rel="icon" type="image/png" href="https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752">
     <link rel="stylesheet" href="../../static/theme.css">
@@ -63,6 +64,48 @@
 
         .playlist-link:hover {
             filter: drop-shadow(0px 0px 5px aqua);
+        }
+
+        /* Narrow screens: stack the map above the playlist links, with fixed text sizes */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: stretch;
+                padding: 12px;
+            }
+
+            .main-container svg {
+                width: calc(100% + 16px);
+                max-height: 65vh;
+                margin: 0 -8px;
+                flex: none;
+            }
+
+            .other-playlists {
+                width: 100%;
+                box-sizing: border-box;
+                margin-top: 12px;
+                padding: 16px;
+                gap: 8px;
+                font-size: 16px;
+                background: #00000080;
+                border-radius: 8px;
+            }
+
+            .other-playlists hr {
+                width: 100%;
+            }
+
+            .other-playlists h2 {
+                margin: 4px 0;
+                font-size: 20px;
+            }
+
+            /* Taller rows are easier to tap */
+            .playlist-link {
+                padding: 8px 0;
+            }
         }
 
         /* Custom Scrollbars matching PoPRuns / PoP 2008 theme */

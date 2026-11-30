@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PoP 2008 IL Leaderboard</title>
     <link rel="icon" type="image/png" href="https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752">
     <link rel="stylesheet" href="../../static/theme.css">
@@ -98,6 +99,53 @@
 
         #leaderboard-table a:hover {
             filter: drop-shadow(0px 0px 5px aqua);
+        }
+
+        /* Narrow screens: stack the map above the leaderboard, with fixed text sizes */
+        @media (max-width: 900px) {
+            #loader {
+                padding: 40vh 0;
+                font-size: 20px;
+                text-align: center;
+            }
+
+            .main-container {
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: stretch;
+                padding: 12px;
+            }
+
+            .main-container svg {
+                width: calc(100% + 16px);
+                max-height: 65vh;
+                margin: 0 -8px;
+                flex: none;
+            }
+
+            .leaderboard-container {
+                width: 100%;
+                box-sizing: border-box;
+                margin-top: 12px;
+                padding: 16px;
+                gap: 12px;
+                font-size: 16px;
+                background: #00000080;
+                border-radius: 8px;
+            }
+
+            #leaderboard-table {
+                width: 100%;
+                margin-top: 0;
+            }
+
+            #leaderboard-table thead td {
+                padding-block: 8px;
+            }
+
+            #leaderboard-table tbody td {
+                padding-block: 6px;
+            }
         }
 
         /* Custom Scrollbars matching PoPRuns / PoP 2008 theme */

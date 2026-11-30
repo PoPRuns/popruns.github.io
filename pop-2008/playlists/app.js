@@ -1,4 +1,12 @@
 const mapElements = document.getElementById("map-elements");
+
+// Narrow screens: crop the empty margins around the map so that it fills the width
+const map = mapElements.ownerSVGElement;
+const wideViewBox = map.getAttribute("viewBox");
+const narrowScreen = window.matchMedia("(max-width: 900px)");
+const fitMap = () => map.setAttribute("viewBox", narrowScreen.matches ? "31 38 435 287" : wideViewBox);
+narrowScreen.addEventListener("change", fitMap);
+fitMap();
 const levels = [
     {
         name: "Temple",
