@@ -15,31 +15,6 @@
     const $$ = (sel) => document.querySelectorAll(sel);
     const escapeHTML = (s) => (s ? String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : "");
 
-    function getPaths() {
-        const scriptUrl = (document.currentScript && document.currentScript.src) || (function () {
-            const scripts = document.getElementsByTagName('script');
-            for (let i = scripts.length - 1; i >= 0; i--) {
-                if (scripts[i].src && scripts[i].src.indexOf('marathon.js') !== -1) {
-                    return scripts[i].src;
-                }
-            }
-            return '';
-        })();
-
-        let siteRoot = '/';
-        let staticDir = '/static/';
-
-        if (scriptUrl) {
-            const idx = scriptUrl.indexOf('/marathons/marathon.js');
-            if (idx !== -1) {
-                siteRoot = scriptUrl.substring(0, idx + 1);
-                staticDir = siteRoot + 'static/';
-            }
-        }
-
-        return { siteRoot, staticDir };
-    }
-
     function getTimezoneOffsetMinutes(timeZone) {
         try {
             const now = new Date();
@@ -57,24 +32,24 @@
         return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
     }
 
-    function loadFooter(staticDir) {
+    function loadFooter() {
         if (document.querySelector('script[src$="js/footer.js"]')) return;
         const script = document.createElement("script");
-        script.src = `${staticDir}js/footer.js`;
+        script.src = `/static/js/footer.js`;
         document.body.appendChild(script);
     }
 
-    function renderMarathonTemplate(container, siteRoot, staticDir) {
+    function renderMarathonTemplate(container) {
         if (!container || container.dataset.poprunsMarathonRendered === "true") return;
         container.dataset.poprunsMarathonRendered = "true";
-        loadFooter(staticDir);
+        loadFooter();
 
         container.innerHTML = `
             <!-- Top Navigation -->
             <popruns-navbar tagline="Marathons">
                 <div class="nav-dropdown" slot="left"></div>
 
-                <a href="${siteRoot}tool-assisted-runs/" class="nav-link" title="Tool-Assisted Runs">
+                <a href="/tool-assisted-runs/" class="nav-link" title="Tool-Assisted Runs">
                     <i class="fa fa-bolt"></i>
                     <span class="nav-link-text">Tool-Assisted Runs</span>
                 </a>
@@ -590,9 +565,8 @@
 
     function init() {
         const customMarathon = document.querySelector('popruns-marathon');
-        const { siteRoot, staticDir } = getPaths();
         if (customMarathon) {
-            renderMarathonTemplate(customMarathon, siteRoot, staticDir);
+            renderMarathonTemplate(customMarathon);
             initScheduleApp();
         } else if (document.getElementById('schedule-container')) {
             initScheduleApp();
@@ -603,8 +577,7 @@
     if (typeof customElements !== 'undefined' && !customElements.get('popruns-marathon')) {
         class PoprunsMarathon extends HTMLElement {
             connectedCallback() {
-                const { siteRoot, staticDir } = getPaths();
-                renderMarathonTemplate(this, siteRoot, staticDir);
+                renderMarathonTemplate(this);
                 initScheduleApp();
             }
         }
