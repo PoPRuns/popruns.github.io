@@ -651,43 +651,6 @@ aside {
     border: 1px solid var(--border-color);
 }
 
-/* Custom Scrollbars matching PoPRuns / PoP 2008 theme */
-html, * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-    border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 4px;
-    border: 1px solid var(--scrollbar-thumb-border);
-    transition: background 0.2s ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-    border-color: var(--scrollbar-thumb-hover-border);
-    box-shadow: 0 0 6px var(--gold-glow);
-}
-
-::-webkit-scrollbar-thumb:active {
-    background: var(--scrollbar-thumb-active);
-}
-
-::-webkit-scrollbar-corner {
-    background: transparent;
-}
-
 /* Legend Toggle Items */
 .legend-toggle-item {
     display: inline-flex;
