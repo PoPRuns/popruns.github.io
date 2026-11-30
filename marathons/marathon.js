@@ -32,17 +32,9 @@
         return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
     }
 
-    function loadFooter() {
-        if (document.querySelector('script[src$="js/footer.js"]')) return;
-        const script = document.createElement("script");
-        script.src = `/static/js/footer.js`;
-        document.body.appendChild(script);
-    }
-
     function renderMarathonTemplate(container) {
         if (!container || container.dataset.poprunsMarathonRendered === "true") return;
         container.dataset.poprunsMarathonRendered = "true";
-        loadFooter();
 
         container.innerHTML = `
             <!-- Top Navigation -->
