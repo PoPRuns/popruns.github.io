@@ -8,6 +8,19 @@
     <base href="/"/>
     <link id="favicon" rel="icon" type="image/png" href="https://speedrun.com/static/theme/mwzg4n8y/favicon.png?v=0697428" />
     <link rel="stylesheet" href="__blazor/wwwroot/PoprunsBlazorPages.styles.css" />
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+        }
+    </style>
 </head>
 
 <body style="margin: 0; padding: 0; background: #0d0d0d; color: white;">
@@ -17,6 +30,8 @@
         function setFavicon(href) { link.href = href; }
     </script>
     <script src="_framework/blazor.webassembly.js"></script>
+    <script src="/static/js/navbar.js" defer></script>
+    <script src="/static/js/footer.js" defer></script>
 </body>
 
 </html>

@@ -57,9 +57,17 @@
         return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
     }
 
+    function loadFooter(staticDir) {
+        if (document.querySelector('script[src$="js/footer.js"]')) return;
+        const script = document.createElement("script");
+        script.src = `${staticDir}js/footer.js`;
+        document.body.appendChild(script);
+    }
+
     function renderMarathonTemplate(container, siteRoot, staticDir) {
         if (!container || container.dataset.poprunsMarathonRendered === "true") return;
         container.dataset.poprunsMarathonRendered = "true";
+        loadFooter(staticDir);
 
         container.innerHTML = `
             <!-- Top Navigation -->

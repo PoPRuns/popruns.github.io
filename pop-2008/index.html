@@ -39,12 +39,29 @@
 
         .page-container {
             background: #00000080;
-            padding: max(2vw, 25px);
-            max-width: max(60vw, 750px);
+            padding: 32px;
+            max-width: 700px;
             width: 100%;
             box-sizing: border-box;
             border-radius: 8px;
             font-size: 24px;
+            text-align: center;
+        }
+
+        .page-container h2 {
+            margin: 0 0 32px;
+        }
+
+        .tool-links {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 540px) {
+            .tool-links {
+                grid-template-columns: 1fr;
+            }
         }
 
         a {
@@ -101,13 +118,14 @@
     <div class="page-wrapper">
         <div class="page-container">
             <h2>Prince of Persia (2008)</h2>
-            <br/>
-            <a href="beam-calculator">Beam Calculator</a><br/><br/>
-            <a href="combo-generator">Combo Generator</a><br/><br/>
-            <a href="il-leaderboard">IL Leaderboard</a><br/><br/>
-            <a href="mission-tree">Mission Tree</a><br /><br />
-            <a href="playlists">Playlists</a><br /><br />
-            <a href="save-analyzer">Save Analyzer</a>
+            <div class="tool-links">
+                <a href="beam-calculator">Beam Calculator</a>
+                <a href="combo-generator">Combo Generator</a>
+                <a href="il-leaderboard">IL Leaderboard</a>
+                <a href="mission-tree">Mission Tree</a>
+                <a href="playlists">Playlists</a>
+                <a href="save-analyzer">Save Analyzer</a>
+            </div>
         </div>
     </div>
     <script src="../static/js/footer.js" defer></script>
