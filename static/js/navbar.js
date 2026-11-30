@@ -34,7 +34,7 @@
         return null;
     }
 
-    function buildMarathonsDropdown(siteRoot) {
+    function buildMarathonsDropdown() {
         const activeYear = getActiveMarathonYear();
         const toggleText = activeYear ? String(activeYear) : 'Marathons';
         const isToggleActive = Boolean(activeYear);
@@ -68,7 +68,7 @@
         currentList.forEach(item => {
             if (item.available) {
                 const a = document.createElement('a');
-                a.href = `${siteRoot}marathons/${item.year}/`;
+                a.href = `/marathons/${item.year}/`;
                 a.className = `nav-dropdown-item${activeYear === item.year ? ' active' : ''}`;
                 a.setAttribute('title', item.title);
                 a.innerHTML = `
@@ -98,7 +98,7 @@
         archiveList.forEach(item => {
             if (item.available) {
                 const a = document.createElement('a');
-                a.href = `${siteRoot}marathons/${item.year}/`;
+                a.href = `/marathons/${item.year}/`;
                 a.className = `nav-dropdown-item${activeYear === item.year ? ' active' : ''}`;
                 a.setAttribute('title', item.title);
                 a.innerHTML = `
@@ -122,32 +122,7 @@
         return container;
     }
 
-    function getPaths() {
-        const scriptUrl = (document.currentScript && document.currentScript.src) || (function () {
-            const scripts = document.getElementsByTagName('script');
-            for (let i = scripts.length - 1; i >= 0; i--) {
-                if (scripts[i].src && scripts[i].src.indexOf('navbar.js') !== -1) {
-                    return scripts[i].src;
-                }
-            }
-            return '';
-        })();
-
-        let siteRoot = '/';
-        let staticDir = '/static/';
-
-        if (scriptUrl) {
-            const idx = scriptUrl.indexOf('/static/js/navbar.js');
-            if (idx !== -1) {
-                siteRoot = scriptUrl.substring(0, idx + 1);
-                staticDir = siteRoot + 'static/';
-            }
-        }
-
-        return { siteRoot, staticDir };
-    }
-
-    function injectStyles(staticDir) {
+    function injectStyles() {
         if (document.getElementById(NAVBAR_STYLE_ID)) return;
 
         const style = document.createElement('style');
@@ -157,14 +132,14 @@
                 font-family: 'PortLligat Sans';
                 font-style: normal;
                 font-weight: normal;
-                src: local('PortLligat Sans'), url('${staticDir}fonts/PortLligatSans-Regular.woff') format('woff');
+                src: local('PortLligat Sans'), url('/static/fonts/PortLligatSans-Regular.woff') format('woff');
             }
 
             @font-face {
                 font-family: 'Trajan Pro Regular';
                 font-style: normal;
                 font-weight: normal;
-                src: local('Trajan Pro Regular'), url('${staticDir}fonts/TrajanPro-Regular.woff') format('woff');
+                src: local('Trajan Pro Regular'), url('/static/fonts/TrajanPro-Regular.woff') format('woff');
             }
 
             .header-nav, popruns-navbar {
@@ -497,7 +472,7 @@
         document.head.appendChild(style);
     }
 
-    function renderNavbar(element, siteRoot, staticDir) {
+    function renderNavbar(element) {
         if (element.dataset.poprunsRendered === 'true') return;
 
         const tagline = element.getAttribute('tagline') || element.getAttribute('title') || '';
@@ -516,13 +491,13 @@
         navStart.className = 'nav-start';
 
         const brandLink = document.createElement('a');
-        brandLink.href = siteRoot;
+        brandLink.href = '/';
         brandLink.className = 'nav-brand';
         brandLink.title = 'PoPRuns';
         brandLink.setAttribute('aria-label', 'PoPRuns Home');
 
         const logoImg = document.createElement('img');
-        logoImg.src = `${staticDir}images/popruns_logo.png`;
+        logoImg.src = `/static/images/popruns_logo.png`;
         logoImg.alt = 'PoPRuns Logo';
         brandLink.appendChild(logoImg);
         navStart.appendChild(brandLink);
@@ -545,7 +520,7 @@
 
         if (showHomeLink) {
             const homeLink = document.createElement('a');
-            homeLink.href = siteRoot;
+            homeLink.href = '/';
             homeLink.className = 'nav-link';
             homeLink.title = 'Return to PoPRuns Home';
             homeLink.innerHTML = `
@@ -576,13 +551,13 @@
 
             if (isLeftSlot) {
                 if (isMarathonDropdown) {
-                    navLeftActions.appendChild(buildMarathonsDropdown(siteRoot));
+                    navLeftActions.appendChild(buildMarathonsDropdown());
                 } else if (child.tagName === 'DIV' || child.tagName === 'SPAN' || child.tagName === 'NAV') {
                     // If it's a wrapper container with child elements, unwrap children into navLeftActions
                     Array.from(child.childNodes).forEach(innerChild => {
                         if (innerChild.nodeType === Node.TEXT_NODE && !innerChild.textContent.trim()) return;
                         if (innerChild.classList && (innerChild.classList.contains('nav-dropdown') || innerChild.classList.contains('marathons-dropdown'))) {
-                            navLeftActions.appendChild(buildMarathonsDropdown(siteRoot));
+                            navLeftActions.appendChild(buildMarathonsDropdown());
                         } else {
                             navLeftActions.appendChild(innerChild);
                         }
@@ -591,7 +566,7 @@
                     navLeftActions.appendChild(child);
                 }
             } else if (isMarathonDropdown) {
-                navActions.appendChild(buildMarathonsDropdown(siteRoot));
+                navActions.appendChild(buildMarathonsDropdown());
             } else if (defaultTabsAlign === 'left' && child.classList && (child.classList.contains('nav-link') || child.classList.contains('nav-tab'))) {
                 navLeftActions.appendChild(child);
             } else {
@@ -741,14 +716,13 @@
     }
 
     function initNavbar() {
-        const { siteRoot, staticDir } = getPaths();
-        injectStyles(staticDir);
+        injectStyles();
         injectFontAwesome();
         attachGlobalListeners();
 
         const customNavs = document.querySelectorAll('popruns-navbar');
         customNavs.forEach(navEl => {
-            renderNavbar(navEl, siteRoot, staticDir);
+            renderNavbar(navEl);
         });
         setupDropdowns(document);
     }
@@ -757,11 +731,10 @@
     if (typeof customElements !== 'undefined' && !customElements.get('popruns-navbar')) {
         class PoprunsNavbar extends HTMLElement {
             connectedCallback() {
-                const { siteRoot, staticDir } = getPaths();
-                injectStyles(staticDir);
+                injectStyles();
                 injectFontAwesome();
                 setTimeout(() => {
-                    renderNavbar(this, siteRoot, staticDir);
+                    renderNavbar(this);
                 }, 0);
             }
         }
