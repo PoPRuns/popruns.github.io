@@ -42,7 +42,7 @@ jobs:
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@3951f0dfe7a07e2313ec93c75700083e2005cbab # v4.3.0
         with:
-          dotnet-version: '9.0'
+          dotnet-version: '11.0'
 
       - name: Run build.py
         run: python3 build.py deploy

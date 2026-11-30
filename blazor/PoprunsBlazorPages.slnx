@@ -1,0 +1,4 @@
+<Solution>
+    <Project Path="PoprunsBlazorPages\PoprunsBlazorPages.csproj"/>
+    <Project Path="PoprunsBlazorPages.Testing\PoprunsBlazorPages.Testing.csproj"/>
+</Solution>
