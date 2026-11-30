@@ -184,7 +184,7 @@ function updateAuthUI() {
 
     if (isAuth) {
         if ($("user-display-name")) $("user-display-name").textContent = currentProfile.display_name;
-        if ($("user-avatar")) $("user-avatar").src = currentProfile.avatar_url || "../static/images/popruns_logo.png";
+        if ($("user-avatar")) $("user-avatar").src = currentProfile.avatar_url || "/static/images/popruns_logo.png";
         if ($("user-admin-badge")) $("user-admin-badge").style.display = currentProfile.is_admin ? "inline-block" : "none";
     }
 }
@@ -506,7 +506,7 @@ async function refreshAllSubmissionsViews() {
 
 function getRunnerDisplayInfo(profile) {
     const name = profile?.display_name || "Runner";
-    const avatar = profile?.avatar_url || "../static/images/popruns_logo.png";
+    const avatar = profile?.avatar_url || "/static/images/popruns_logo.png";
     const discord = profile?.discord_username ? `Discord: @${profile.discord_username}` : "";
     const twitch = profile?.twitch_username ? `Twitch: ${profile.twitch_username}` : "";
     return { name, avatar, discord, twitch, tooltip: [name, discord, twitch].filter(Boolean).join(" | ") };
@@ -1175,7 +1175,7 @@ function renderAllSubmissions() {
                             <tr>
                                 <td class="col-runner">
                                     <div class="runner-cell" title="${escapeHTML(runnerTooltip)}">
-                                        <img src="${escapeHTML(avatar)}" alt="${escapeHTML(runner)}" class="runner-avatar" onerror="this.src='../static/images/popruns_logo.png'">
+                                        <img src="${escapeHTML(avatar)}" alt="${escapeHTML(runner)}" class="runner-avatar" onerror="this.src='/static/images/popruns_logo.png'">
                                         <span>${escapeHTML(runner)}</span>
                                     </div>
                                 </td>

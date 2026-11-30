@@ -1,17 +1,17 @@
-@import url('static/theme.css');
+@import url('/static/theme.css');
 
 @font-face {
 	font-family: 'Trajan Pro Regular';
 	font-style: normal;
 	font-weight: normal;
-	src: local('Trajan Pro Regular'), url('static/fonts/TrajanPro-Regular.woff') format('woff');
+	src: local('Trajan Pro Regular'), url('/static/fonts/TrajanPro-Regular.woff') format('woff');
 }
 
 @font-face {
 	font-family: 'PortLligat Sans';
 	font-style: normal;
 	font-weight: normal;
-	src: local('PortLligat Sans'), url('static/fonts/PortLligatSans-Regular.woff') format('woff');
+	src: local('PortLligat Sans'), url('/static/fonts/PortLligatSans-Regular.woff') format('woff');
 }
 
 html {

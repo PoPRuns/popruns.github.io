@@ -26,8 +26,8 @@
             return '';
         })();
 
-        let siteRoot = '../../';
-        let staticDir = '../../static/';
+        let siteRoot = '/';
+        let staticDir = '/static/';
 
         if (scriptUrl) {
             const idx = scriptUrl.indexOf('/marathons/marathon.js');

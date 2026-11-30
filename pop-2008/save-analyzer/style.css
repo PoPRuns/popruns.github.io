@@ -1,10 +1,10 @@
-@import url('../../static/theme.css');
+@import url('/static/theme.css');
 
 /* Bundled, not loaded from a CDN -- this is a local desktop app and shouldn't need internet
    access just to render its own UI. Single variable-font file covers every weight we use. */
 @font-face {
     font-family: 'InterVariable';
-    src: url('../../static/fonts/InterVariable.woff2') format('woff2');
+    src: url('/static/fonts/InterVariable.woff2') format('woff2');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
@@ -33,7 +33,7 @@
 
 html {
     min-height: 100%;
-    background: #000000 url('../../static/images/pop_2008_map_bg.png') no-repeat center center fixed;
+    background: #000000 url('/static/images/pop_2008_map_bg.png') no-repeat center center fixed;
     -webkit-background-size: cover;
     -moz-background-size: cover;
     -o-background-size: cover;
