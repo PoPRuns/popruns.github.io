@@ -5,32 +5,7 @@
 (function () {
     const FOOTER_STYLE_ID = 'popruns-footer-styles';
 
-    function getPaths() {
-        const scriptUrl = (document.currentScript && document.currentScript.src) || (function () {
-            const scripts = document.getElementsByTagName('script');
-            for (let i = scripts.length - 1; i >= 0; i--) {
-                if (scripts[i].src && scripts[i].src.indexOf('footer.js') !== -1) {
-                    return scripts[i].src;
-                }
-            }
-            return '';
-        })();
-
-        let siteRoot = '/';
-        let staticDir = '/static/';
-
-        if (scriptUrl) {
-            const idx = scriptUrl.indexOf('/static/js/footer.js');
-            if (idx !== -1) {
-                siteRoot = scriptUrl.substring(0, idx + 1);
-                staticDir = siteRoot + 'static/';
-            }
-        }
-
-        return { siteRoot, staticDir };
-    }
-
-    function injectStyles(staticDir) {
+    function injectStyles() {
         if (document.getElementById(FOOTER_STYLE_ID)) return;
 
         const style = document.createElement('style');
@@ -40,7 +15,7 @@
                 font-family: 'PortLligat Sans';
                 font-style: normal;
                 font-weight: normal;
-                src: local('PortLligat Sans'), url('${staticDir}fonts/PortLligatSans-Regular.woff') format('woff');
+                src: local('PortLligat Sans'), url('/static/fonts/PortLligatSans-Regular.woff') format('woff');
             }
 
             .site-footer, popruns-footer {
@@ -142,26 +117,26 @@
         document.head.appendChild(link);
     }
 
-    function generateFooterHTML(siteRoot, staticDir) {
+    function generateFooterHTML() {
         return `
             <div class="footer-content">
                 <div class="footer-brand">
-                    <a href="${siteRoot}">
-                        <img src="${staticDir}images/popruns_logo.png" alt="PoPRuns Logo" height="32">
+                    <a href="/">
+                        <img src="/static/images/popruns_logo.png" alt="PoPRuns Logo" height="32">
                     </a>
                     <p>PoPRuns - Home of Prince of Persia speedruns, challenge runs, and tool-assisted exploration.</p>
                 </div>
 
                 <div class="footer-links">
-                    <a href="${siteRoot}">
+                    <a href="/">
                         <i class="fa fa-home"></i>
                         PoPRuns Home
                     </a>
-                    <a href="${siteRoot}marathons/">
+                    <a href="/marathons/">
                         <i class="fa fa-calendar-alt"></i>
                         Marathons
                     </a>
-                    <a href="${siteRoot}tool-assisted-runs/">
+                    <a href="/tool-assisted-runs/">
                         <i class="fa fa-bolt"></i>
                         Tool-Assisted Runs
                     </a>
@@ -171,8 +146,7 @@
     }
 
     function initFooter() {
-        const { siteRoot, staticDir } = getPaths();
-        injectStyles(staticDir);
+        injectStyles();
         injectFontAwesome();
 
         // 1. If <popruns-footer> custom elements exist, populate them
@@ -180,7 +154,7 @@
         if (customFooters.length > 0) {
             customFooters.forEach(el => {
                 if (!el.hasChildNodes()) {
-                    el.innerHTML = generateFooterHTML(siteRoot, staticDir);
+                    el.innerHTML = generateFooterHTML();
                 }
             });
             return;
@@ -190,7 +164,7 @@
         const existingFooters = document.querySelectorAll('footer.site-footer');
         if (existingFooters.length > 0) {
             existingFooters.forEach(el => {
-                el.innerHTML = generateFooterHTML(siteRoot, staticDir);
+                el.innerHTML = generateFooterHTML();
             });
             return;
         }
@@ -198,7 +172,7 @@
         // 3. Otherwise, append a <footer class="site-footer"> to document.body
         const footer = document.createElement('footer');
         footer.className = 'site-footer';
-        footer.innerHTML = generateFooterHTML(siteRoot, staticDir);
+        footer.innerHTML = generateFooterHTML();
         document.body.appendChild(footer);
     }
 
@@ -206,10 +180,9 @@
     if (typeof customElements !== 'undefined' && !customElements.get('popruns-footer')) {
         class PoprunsFooter extends HTMLElement {
             connectedCallback() {
-                const { siteRoot, staticDir } = getPaths();
-                injectStyles(staticDir);
+                injectStyles();
                 if (!this.hasChildNodes()) {
-                    this.innerHTML = generateFooterHTML(siteRoot, staticDir);
+                    this.innerHTML = generateFooterHTML();
                 }
             }
         }
