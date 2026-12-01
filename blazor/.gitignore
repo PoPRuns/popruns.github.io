@@ -1,8 +1,7 @@
 .vs
 bin
 obj
+launchSettings.json
 publish
-PublishProfiles
 
 *.user
-launchSettings.json

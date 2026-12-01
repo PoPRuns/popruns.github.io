@@ -60,7 +60,7 @@ def build(env, routes):
         shutil.rmtree(path("__blazor"), ignore_errors=True)
 
     print("Publishing PoprunsBlazorPages...")
-    process_resp = subprocess.run(["dotnet", "publish", path(PROJECT_PATH), "-c", "Release", "-o", path(PUBLISH_PATH)])
+    process_resp = subprocess.run(["dotnet", "publish", path(PROJECT_PATH)])
     if process_resp.returncode != 0:
         print("Dotnet build failed...")
         return False
