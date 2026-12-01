@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <PublishDir>../publish/</PublishDir>
+    <PublishDir>../publish</PublishDir>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -26,5 +26,10 @@
     -->
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+
+  <Target Name="PoprunsPostClean" AfterTargets="Clean">
+    <RemoveDir Directories="../publish"/>
+    <Message Importance="high" Text="[PoPRuns:MSBuild] publish directory removed."/>
+  </Target>
 
 </Project>
