@@ -6,4 +6,4 @@ To test just the raw HTML/CSS/JS pages locally (no Blazor), open the root direct
 ## For Novices
 Before testing the site locally, first you need to clone/download the repository, and then open the repository's root directory in a terminal. E.g. in Windows you can do this by navigating to the root directory in file explorer, then right-clicking on any empty space, and pressing "Open in Terminal". Alternatively (in any operating system), open the "Terminal" app, then type `cd path/to/repository` and replace `path/to/repository` with the path for where you cloned/downloaded the repository, e.g. `cd C:\Users\JohnSmith\Documents\github\popruns.github.io`.
 # Clean
-To locally clean the build files, run `python3 clean.py`.
+To locally clean the build files, run `python3 clean.py`, though this should only be needed if something goes wrong and the build gets cluttered somehow.
