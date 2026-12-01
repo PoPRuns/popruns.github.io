@@ -19,7 +19,6 @@ EXCLUDED_FOLDERS = {"__blazor", "_framework", "blazor"}
 def get_env(args):
     match args:
         case [_, "deploy"]: env = "deploy"
-        case [_, "clean"]:  env = "clean"
         case _:             env = "local"
     print(f"Environment: {env}")
     return env
@@ -109,7 +108,7 @@ def build(env):
         shutil.rmtree(Path("__blazor"), ignore_errors=True)
 
     print("Publishing PoprunsBlazorPages...")
-    process_resp = subprocess.run(["dotnet", "publish", Path("blazor/PoprunsBlazorPages"), "-v:d"])
+    process_resp = subprocess.run(["dotnet", "publish", Path("blazor/PoprunsBlazorPages")])
     if process_resp.returncode != 0:
         print(".NET build failed.")
         return False
@@ -138,34 +137,6 @@ def build(env):
     print("Build done.")
     return True
 
-def clean():
-    blazor_routes = list(collect_routes(".poprunsblazorpage"))
-
-    print("Removing published Blazor data...")
-    shutil.rmtree(Path("_framework"), ignore_errors=True)
-    shutil.rmtree(Path("__blazor"), ignore_errors=True)
-
-    print("Clearing Blazor page directories...")
-    for root, dirs, files in blazor_routes:
-        for dir in dirs:
-            shutil.rmtree(Path(f"{root}/{dir}"))
-        for file in files:
-            if file != ".poprunsblazorpage":
-                os.remove(Path(f"{root}/{file}"))
-
-    print("Cleaning PoprunsBlazorPages...")
-    process_resp = subprocess.run(["dotnet", "clean", Path("blazor/PoprunsBlazorPages"), "-v:d"])
-    if process_resp.returncode != 0:
-        print (".NET clean failed.")
-        return False
-
-    print("Removing sitemaps...")
-    Path("sitemap.xml").unlink(missing_ok=True)
-    Path("sitemap.html").unlink(missing_ok=True)
-
-    print("Clean done.")
-    return True
-
 def run_web_server():
     try:
         # Listen on loopback only: this serves the whole working directory, including .git and ignored files
@@ -180,10 +151,6 @@ def run_web_server():
 
 if __name__ == "__main__":
     env = get_env(sys.argv)
-
-    if env == "clean":
-        clean_resp = clean()
-        sys.exit(0 if clean_resp else 1)
 
     build_resp = build(env)
     if not build_resp:
