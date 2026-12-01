@@ -3,8 +3,6 @@
  * Single-file reusable navbar for all pages across the repository.
  */
 (function () {
-    const NAVBAR_STYLE_ID = 'popruns-navbar-styles';
-
     const MARATHON_REGISTRY = [
         { year: 2026, status: 'archive', label: '2026', title: 'PoPRuns 11: "Ported to PC" (2026)', available: true },
         { year: 2025, status: 'archive', label: '2025', title: 'PoPRuns 10: "The End" (2025)', available: true },
@@ -18,10 +16,6 @@
         { year: 2017, status: 'archive', label: '2017', title: 'PoPRuns 2: "Is this Sub Uyama?" (2017)', available: true },
         { year: 2016, status: 'archive', label: '2016', title: 'PoPRuns (2016)', available: true }
     ];
-
-    function escapeHTML(s) {
-        return s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;') : '';
-    }
 
     function getActiveMarathonYear() {
         try {
@@ -50,7 +44,7 @@
         toggleBtn.setAttribute('title', activeYear ? `Marathon ${activeYear}` : 'Select Marathon Year');
         toggleBtn.innerHTML = `
             <i class="fa fa-calendar-alt"></i>
-            <span class="nav-link-text">${escapeHTML(toggleText)}</span>
+            <span class="nav-link-text">${toggleText}</span>
             <i class="fa fa-chevron-down nav-chevron"></i>
         `;
         container.appendChild(toggleBtn);
@@ -72,7 +66,7 @@
                 a.className = `nav-dropdown-item${activeYear === item.year ? ' active' : ''}`;
                 a.setAttribute('title', item.title);
                 a.innerHTML = `
-                    <span class="year-label"><i class="fa fa-circle-play" style="color: #2ecc71;"></i> ${escapeHTML(item.year)}</span>
+                    <span class="year-label"><i class="fa fa-circle-play" style="color: #2ecc71;"></i> ${item.year}</span>
                     <span class="year-badge">Current</span>
                 `;
                 menu.appendChild(a);
@@ -102,7 +96,7 @@
                 a.className = `nav-dropdown-item${activeYear === item.year ? ' active' : ''}`;
                 a.setAttribute('title', item.title);
                 a.innerHTML = `
-                    <span class="year-label">${escapeHTML(item.year)}</span>
+                    <span class="year-label">${item.year}</span>
                     <span class="year-status">Archive</span>
                 `;
                 menu.appendChild(a);
@@ -111,7 +105,7 @@
                 span.className = 'nav-dropdown-item disabled';
                 span.setAttribute('title', 'Archive coming soon');
                 span.innerHTML = `
-                    <span class="year-label">${escapeHTML(item.year)}</span>
+                    <span class="year-label">${item.year}</span>
                     <span class="year-status">Archive</span>
                 `;
                 menu.appendChild(span);
@@ -122,354 +116,13 @@
         return container;
     }
 
+    // Pages link the stylesheet in their <head>; this covers any page that does not
     function injectStyles() {
-        if (document.getElementById(NAVBAR_STYLE_ID)) return;
-
-        const style = document.createElement('style');
-        style.id = NAVBAR_STYLE_ID;
-        style.textContent = `
-            @font-face {
-                font-family: 'PortLligat Sans';
-                font-style: normal;
-                font-weight: normal;
-                src: local('PortLligat Sans'), url('/static/fonts/PortLligatSans-Regular.woff') format('woff');
-            }
-
-            @font-face {
-                font-family: 'Trajan Pro Regular';
-                font-style: normal;
-                font-weight: normal;
-                src: local('Trajan Pro Regular'), url('/static/fonts/TrajanPro-Regular.woff') format('woff');
-            }
-
-            .header-nav, popruns-navbar {
-                display: flex !important;
-                justify-content: space-between !important;
-                align-items: center !important;
-                background: var(--bg-navbar, rgba(3, 10, 16, 0.95)) !important;
-                border-bottom: 1px solid var(--gold-border, rgba(211, 156, 10, 0.3)) !important;
-                backdrop-filter: blur(10px) !important;
-                -webkit-backdrop-filter: blur(10px) !important;
-                position: sticky !important;
-                top: 0 !important;
-                z-index: 1000 !important;
-                width: 100% !important;
-                box-sizing: border-box !important;
-                padding: 0.8rem 2rem !important;
-                margin: 0 !important;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-            }
-
-            .header-nav.nav-static, popruns-navbar[sticky="false"] {
-                position: relative !important;
-            }
-
-            .header-nav .nav-start, popruns-navbar .nav-start {
-                display: flex !important;
-                align-items: center !important;
-                gap: 1.2rem !important;
-                flex-wrap: wrap !important;
-            }
-
-            .header-nav .nav-brand, popruns-navbar .nav-brand {
-                display: inline-flex !important;
-                align-items: center !important;
-                text-decoration: none !important;
-                flex-shrink: 0 !important;
-            }
-
-            .header-nav .nav-brand img, popruns-navbar .nav-brand img {
-                height: 38px !important;
-                width: auto !important;
-                object-fit: contain !important;
-                display: block !important;
-            }
-
-            .header-nav .nav-tagline, popruns-navbar .nav-tagline {
-                font-family: 'Trajan Pro Regular', serif !important;
-                color: var(--gold, #ffdcaa) !important;
-                font-size: 1.1rem !important;
-                letter-spacing: 1px !important;
-                white-space: nowrap !important;
-                cursor: default !important;
-            }
-
-            .header-nav .nav-left-actions, popruns-navbar .nav-left-actions {
-                display: flex !important;
-                align-items: center !important;
-                gap: 0.6rem !important;
-                flex-wrap: wrap !important;
-            }
-
-            .header-nav .nav-actions, popruns-navbar .nav-actions {
-                display: flex !important;
-                align-items: center !important;
-                gap: 0.75rem !important;
-                list-style: none !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                flex-wrap: wrap !important;
-                justify-content: flex-end !important;
-            }
-
-            .header-nav .nav-link, popruns-navbar .nav-link {
-                color: var(--gold, #ffdcaa) !important;
-                text-decoration: none !important;
-                font-size: 0.95rem !important;
-                font-family: 'PortLligat Sans', sans-serif !important;
-                padding: 0.4rem 0.75rem !important;
-                border-radius: 4px !important;
-                transition: all 0.2s ease !important;
-                display: inline-flex !important;
-                align-items: center !important;
-                gap: 0.45rem !important;
-                white-space: nowrap !important;
-                cursor: pointer !important;
-                background: transparent;
-                border: none;
-                border-bottom: 2px solid transparent !important;
-                box-sizing: border-box !important;
-            }
-
-            .header-nav .nav-link:hover, popruns-navbar .nav-link:hover {
-                color: #fff !important;
-                background: var(--gold-bg-hover, rgba(211, 156, 10, 0.18)) !important;
-                text-shadow: 0 0 8px var(--gold-glow, rgba(252, 208, 120, 0.5)) !important;
-            }
-
-            .header-nav .nav-link.active, popruns-navbar .nav-link.active {
-                color: var(--gold-bright, #fcd078) !important;
-                background: var(--gold-bg-active, rgba(211, 156, 10, 0.25)) !important;
-                border-bottom: 2px solid var(--gold-dim, #d39c0a) !important;
-                font-weight: 600 !important;
-                text-shadow: 0 0 10px var(--gold-glow, rgba(252, 208, 120, 0.5)) !important;
-            }
-
-            .header-nav .nav-link-highlight, popruns-navbar .nav-link-highlight {
-                background: linear-gradient(135deg, var(--gold-dim, #d39c0a) 0%, #b88204 100%) !important;
-                color: #050b10 !important;
-                font-weight: bold !important;
-                box-shadow: 0 0 10px var(--gold-glow-dim, rgba(211, 156, 10, 0.4)) !important;
-                border-bottom: none !important;
-            }
-
-            .header-nav .nav-link-highlight:hover, popruns-navbar .nav-link-highlight:hover {
-                color: #000 !important;
-                background: linear-gradient(135deg, var(--gold-bright, #fcd078) 0%, var(--gold-dim, #d39c0a) 100%) !important;
-                box-shadow: 0 0 14px var(--gold-glow, rgba(252, 208, 120, 0.6)) !important;
-            }
-
-            .header-nav .nav-link i, popruns-navbar .nav-link i {
-                display: inline-block !important;
-                font-size: 0.95rem !important;
-                width: 15px !important;
-                text-align: center !important;
-                vertical-align: middle !important;
-                flex-shrink: 0 !important;
-            }
-
-            .header-nav .nav-icon, popruns-navbar .nav-icon {
-                display: inline-block !important;
-                width: 15px !important;
-                height: 15px !important;
-                fill: currentColor !important;
-                vertical-align: middle !important;
-                flex-shrink: 0 !important;
-            }
-
-            /* Nav Dropdowns */
-            .header-nav .nav-dropdown, popruns-navbar .nav-dropdown {
-                position: relative !important;
-                display: inline-flex !important;
-                align-items: center !important;
-            }
-
-            .header-nav .nav-dropdown::after, popruns-navbar .nav-dropdown::after {
-                content: '' !important;
-                position: absolute !important;
-                top: 100% !important;
-                left: -20px !important;
-                right: -20px !important;
-                height: 14px !important;
-                background: transparent !important;
-                z-index: 1040 !important;
-                pointer-events: none !important;
-            }
-
-            .header-nav .nav-dropdown.open::after, popruns-navbar .nav-dropdown.open::after,
-            .header-nav .nav-dropdown:hover::after, popruns-navbar .nav-dropdown:hover::after {
-                pointer-events: auto !important;
-            }
-
-            .header-nav .nav-dropdown-toggle, popruns-navbar .nav-dropdown-toggle {
-                background: transparent !important;
-                border: none !important;
-                cursor: pointer !important;
-            }
-
-            .header-nav .nav-chevron, popruns-navbar .nav-chevron {
-                font-size: 0.7rem !important;
-                margin-left: 0.2rem !important;
-                transition: transform 0.2s ease !important;
-            }
-
-            .header-nav .nav-dropdown.open .nav-chevron, popruns-navbar .nav-dropdown.open .nav-chevron {
-                transform: rotate(180deg) !important;
-            }
-
-            .header-nav .nav-dropdown-menu, popruns-navbar .nav-dropdown-menu {
-                position: absolute !important;
-                top: calc(100% + 2px) !important;
-                left: 0 !important;
-                min-width: 190px !important;
-                background: rgba(6, 16, 24, 0.98) !important;
-                border: 1px solid var(--gold-border, rgba(211, 156, 10, 0.35)) !important;
-                border-radius: 8px !important;
-                padding: 0.4rem 0 !important;
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 15px var(--gold-glow-dim, rgba(211, 156, 10, 0.15)) !important;
-                backdrop-filter: blur(12px) !important;
-                -webkit-backdrop-filter: blur(12px) !important;
-                z-index: 1050 !important;
-                max-height: 440px !important;
-                overflow-y: auto !important;
-                opacity: 0 !important;
-                visibility: hidden !important;
-                pointer-events: none !important;
-                transform: translateY(-4px) !important;
-                transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease !important;
-            }
-
-            .header-nav .nav-dropdown-menu::-webkit-scrollbar, popruns-navbar .nav-dropdown-menu::-webkit-scrollbar {
-                width: 6px !important;
-            }
-            .header-nav .nav-dropdown-menu::-webkit-scrollbar-track, popruns-navbar .nav-dropdown-menu::-webkit-scrollbar-track {
-                background: var(--scrollbar-track, rgba(3, 10, 16, 0.6)) !important;
-            }
-            .header-nav .nav-dropdown-menu::-webkit-scrollbar-thumb, popruns-navbar .nav-dropdown-menu::-webkit-scrollbar-thumb {
-                background: var(--scrollbar-thumb, rgba(211, 156, 10, 0.4)) !important;
-                border-radius: 3px !important;
-            }
-            .header-nav .nav-dropdown-menu::-webkit-scrollbar-thumb:hover, popruns-navbar .nav-dropdown-menu::-webkit-scrollbar-thumb:hover {
-                background: var(--scrollbar-thumb-hover, rgba(252, 208, 120, 0.7)) !important;
-            }
-
-            .header-nav .nav-actions .nav-dropdown-menu, popruns-navbar .nav-actions .nav-dropdown-menu {
-                left: auto !important;
-                right: 0 !important;
-            }
-
-            .header-nav .nav-dropdown.open .nav-dropdown-menu, popruns-navbar .nav-dropdown.open .nav-dropdown-menu,
-            .header-nav .nav-dropdown:hover .nav-dropdown-menu, popruns-navbar .nav-dropdown:hover .nav-dropdown-menu {
-                opacity: 1 !important;
-                visibility: visible !important;
-                pointer-events: auto !important;
-                transform: translateY(0) !important;
-            }
-
-            .header-nav .nav-dropdown-header, popruns-navbar .nav-dropdown-header {
-                font-family: 'Trajan Pro Regular', serif !important;
-                color: var(--gold, #ffdcaa) !important;
-                font-size: 0.74rem !important;
-                letter-spacing: 1px !important;
-                padding: 0.4rem 0.85rem 0.2rem !important;
-                text-transform: uppercase !important;
-                opacity: 0.75 !important;
-            }
-
-            .header-nav .nav-dropdown-subheader, popruns-navbar .nav-dropdown-subheader {
-                font-family: 'Istok Web', sans-serif !important;
-                color: #95a8b6 !important;
-                font-size: 0.7rem !important;
-                padding: 0.3rem 0.85rem 0.15rem !important;
-                text-transform: uppercase !important;
-                letter-spacing: 0.5px !important;
-            }
-
-            .header-nav .nav-dropdown-divider, popruns-navbar .nav-dropdown-divider {
-                height: 1px !important;
-                background: var(--gold-border, rgba(211, 156, 10, 0.2)) !important;
-                margin: 0.35rem 0 !important;
-            }
-
-            .header-nav .nav-dropdown-item, popruns-navbar .nav-dropdown-item {
-                display: flex !important;
-                align-items: center !important;
-                justify-content: space-between !important;
-                padding: 0.45rem 0.85rem !important;
-                color: #f0f4f8 !important;
-                text-decoration: none !important;
-                font-family: 'Istok Web', sans-serif !important;
-                font-size: 0.86rem !important;
-                transition: all 0.15s ease !important;
-                cursor: pointer !important;
-                box-sizing: border-box !important;
-            }
-
-            .header-nav a.nav-dropdown-item:hover, popruns-navbar a.nav-dropdown-item:hover {
-                background: var(--gold-bg-hover, rgba(211, 156, 10, 0.2)) !important;
-                color: var(--gold-bright, #ffdcaa) !important;
-                padding-left: 1.05rem !important;
-            }
-
-            .header-nav a.nav-dropdown-item.active, popruns-navbar a.nav-dropdown-item.active {
-                background: var(--gold-bg-subtle, rgba(211, 156, 10, 0.15)) !important;
-                color: var(--gold-bright, #fcd078) !important;
-                font-weight: 700 !important;
-                border-left: 3px solid var(--gold-bright, #d39c0a) !important;
-            }
-
-            .header-nav .nav-dropdown-item.disabled, popruns-navbar .nav-dropdown-item.disabled {
-                color: #5d7182 !important;
-                cursor: not-allowed !important;
-                opacity: 0.65 !important;
-                background: transparent !important;
-            }
-
-            .header-nav .year-badge, popruns-navbar .year-badge {
-                background: rgba(46, 204, 113, 0.2) !important;
-                color: #2ecc71 !important;
-                border: 1px solid rgba(46, 204, 113, 0.4) !important;
-                border-radius: 4px !important;
-                font-size: 0.68rem !important;
-                padding: 0.1rem 0.35rem !important;
-                font-weight: 700 !important;
-            }
-
-            .header-nav .year-status, popruns-navbar .year-status {
-                color: #5d7182 !important;
-                font-size: 0.68rem !important;
-                font-style: italic !important;
-            }
-
-            @media (max-width: 768px) {
-                .header-nav, popruns-navbar {
-                    padding: 0.5rem 0.85rem !important;
-                    gap: 0.5rem !important;
-                }
-
-                .header-nav .nav-start, popruns-navbar .nav-start {
-                    gap: 0.6rem !important;
-                }
-
-                .header-nav .nav-tagline, popruns-navbar .nav-tagline {
-                    display: none !important;
-                }
-
-                .header-nav .nav-left-actions, popruns-navbar .nav-left-actions {
-                    gap: 0.35rem !important;
-                }
-
-                .header-nav .nav-actions, popruns-navbar .nav-actions {
-                    gap: 0.45rem !important;
-                }
-
-                .header-nav .nav-link, popruns-navbar .nav-link {
-                    padding: 0.35rem 0.5rem !important;
-                    font-size: 0.85rem !important;
-                }
-            }
-        `;
-        document.head.appendChild(style);
+        if (document.querySelector('link[href$="/static/components.css"]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/static/components.css';
+        document.head.appendChild(link);
     }
 
     function renderNavbar(element) {
@@ -497,7 +150,7 @@
         brandLink.setAttribute('aria-label', 'PoPRuns Home');
 
         const logoImg = document.createElement('img');
-        logoImg.src = `/static/images/popruns_logo.png`;
+        logoImg.src = `/static/images/popruns_logo.webp`;
         logoImg.alt = 'PoPRuns Logo';
         brandLink.appendChild(logoImg);
         navStart.appendChild(brandLink);
@@ -712,6 +365,8 @@
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+        link.integrity = 'sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==';
+        link.crossOrigin = 'anonymous';
         document.head.appendChild(link);
     }
 

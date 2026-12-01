@@ -25,9 +25,10 @@
     <meta name="twitter:image" content="https://popruns.github.io/static/images/popruns_logo.png">
 
     <link rel="icon" type="image/png" href="https://speedrun.com/static/theme/mwzg4n8y/favicon.png?v=0697428" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
     <link rel="stylesheet" href="styles.css">
     <script src="/static/js/navbar.js" defer></script>
+    <link rel="stylesheet" href="/static/components.css">
 </head>
 <body>
 
@@ -168,7 +169,7 @@
 
                         <div id="custom-game-group" class="form-group full-width" style="display: none;">
                             <label class="form-label" for="run-game-custom">Custom Game Title <span class="required">*</span></label>
-                            <input type="text" id="run-game-custom" class="form-input" placeholder="e.g. 30th Anniversary Mod, 4D Prince of Persia">
+                            <input type="text" id="run-game-custom" maxlength="200" class="form-input" placeholder="e.g. 30th Anniversary Mod, 4D Prince of Persia">
                         </div>
 
                         <div class="form-group">
@@ -178,7 +179,7 @@
                                     <i class="fa fa-lightbulb"></i> Show presets
                                 </button>
                             </div>
-                            <input type="text" id="run-category" class="form-input" placeholder="e.g. Any%, 100%" autocomplete="off" oninput="handleCategoryInput()" required>
+                            <input type="text" id="run-category" maxlength="200" class="form-input" placeholder="e.g. Any%, 100%" autocomplete="off" oninput="handleCategoryInput()" required>
                             <div id="category-chips-wrap" class="category-chips-wrap" style="display: none;">
                                 <span class="category-chips-label"><i class="fa fa-lightbulb"></i> Standard Presets:</span>
                                 <div id="category-chips" class="category-chips-list"></div>
@@ -193,7 +194,7 @@
                                 <option value="" disabled selected>Select a game first...</option>
                             </select>
                             <div id="custom-platform-wrap" style="display: none; margin-top: 0.5rem;">
-                                <input type="text" id="run-platform-custom" class="form-input" placeholder="e.g. Atari, Web, Flash, VR, etc.">
+                                <input type="text" id="run-platform-custom" maxlength="100" class="form-input" placeholder="e.g. Atari, Web, Flash, VR, etc.">
                             </div>
                         </div>
 
@@ -221,7 +222,7 @@
                             <div class="form-label-row">
                                 <label class="form-label" for="run-video">Video / PB Link <span class="required">*</span></label>
                             </div>
-                            <input type="url" id="run-video" class="form-input" placeholder="https://youtube.com/watch?v=..." required>
+                            <input type="url" id="run-video" maxlength="500" class="form-input" placeholder="https://youtube.com/watch?v=..." required>
                             <span class="form-hint">Proof of completion or personal best vod.</span>
                         </div>
 
@@ -236,7 +237,7 @@
                             <div class="form-label-row">
                                 <label class="form-label" for="run-co-runners">Co-runners / Competitors</label>
                             </div>
-                            <input type="text" id="run-co-runners" class="form-input" placeholder="e.g. RunnerA, RunnerB">
+                            <input type="text" id="run-co-runners" maxlength="300" class="form-input" placeholder="e.g. RunnerA, RunnerB">
                             <span class="form-hint">Separate multiple runner names with commas.</span>
                         </div>
 
@@ -244,7 +245,7 @@
                             <div class="form-label-row">
                                 <label class="form-label" for="run-notes">Runner Notes &amp; Setup Requirements</label>
                             </div>
-                            <textarea id="run-notes" class="form-textarea" rows="3" placeholder="Co-commentator info, tech requirements or anything you would like to let orga know..."></textarea>
+                            <textarea id="run-notes" maxlength="2000" class="form-textarea" rows="3" placeholder="Co-commentator info, tech requirements or anything you would like to let orga know..."></textarea>
                         </div>
 
                     </div>
@@ -320,7 +321,7 @@
 
                     <div class="form-group full-width">
                         <label class="form-label" for="avail-notes">Availability Notes</label>
-                        <input type="text" id="avail-notes" class="form-input" placeholder="e.g. 'Can run after 18:00 on Saturday, prefer Sunday morning'" oninput="updateAvailabilityDirtyState()">
+                        <input type="text" id="avail-notes" maxlength="2000" class="form-input" placeholder="e.g. 'Can run after 18:00 on Saturday, prefer Sunday morning'" oninput="updateAvailabilityDirtyState()">
                     </div>
 
                     <div style="text-align: right; display: flex; justify-content: flex-end; gap: 0.75rem;">
@@ -426,7 +427,7 @@
 
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="profile-pronouns">Pronouns</label>
-                        <input type="text" id="profile-pronouns" class="form-input" placeholder="e.g. he/him, they/them, she/her">
+                        <input type="text" id="profile-pronouns" maxlength="50" class="form-input" placeholder="e.g. he/him, they/them, she/her">
                         <span class="form-hint">Leave blank if you do not want it displayed on stream.</span>
                     </div>
 
@@ -457,17 +458,17 @@
                     
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="edit-run-game">Game</label>
-                        <input type="text" id="edit-run-game" class="form-input" required>
+                        <input type="text" id="edit-run-game" maxlength="200" class="form-input" required>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="edit-run-category">Category</label>
-                        <input type="text" id="edit-run-category" class="form-input" required>
+                        <input type="text" id="edit-run-category" maxlength="200" class="form-input" required>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="edit-run-platform">Platform</label>
-                        <input type="text" id="edit-run-platform" class="form-input" required>
+                        <input type="text" id="edit-run-platform" maxlength="100" class="form-input" required>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1rem;">
@@ -493,17 +494,17 @@
 
                     <div id="edit-co-runners-group" class="form-group" style="margin-bottom: 1rem; display: none;">
                         <label class="form-label" for="edit-run-co-runners">Co-runners / Competitors</label>
-                        <input type="text" id="edit-run-co-runners" class="form-input" placeholder="e.g. RunnerA, RunnerB">
+                        <input type="text" id="edit-run-co-runners" maxlength="300" class="form-input" placeholder="e.g. RunnerA, RunnerB">
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="edit-run-video">Video Link</label>
-                        <input type="url" id="edit-run-video" class="form-input" required>
+                        <input type="url" id="edit-run-video" maxlength="500" class="form-input" required>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="edit-run-notes">Runner Notes</label>
-                        <textarea id="edit-run-notes" class="form-textarea" rows="2"></textarea>
+                        <textarea id="edit-run-notes" maxlength="2000" class="form-textarea" rows="2"></textarea>
                     </div>
 
                     <div class="modal-footer" style="padding-left: 0; padding-right: 0; padding-bottom: 0;">
@@ -534,9 +535,18 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+    <script src="/static/js/utils.js"></script>
     <script src="config.js"></script>
-    <script src="app.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/event.js"></script>
+    <script src="js/run-form.js"></script>
+    <script src="js/my-runs.js"></script>
+    <script src="js/availability.js"></script>
+    <script src="js/all-runs.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/main.js"></script>
     <script src="/static/js/footer.js" defer></script>
 </body>
 </html>

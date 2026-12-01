@@ -12,7 +12,7 @@ const CONFIG = {
             id: "pop1",
             name: "Prince of Persia (1989)",
             shortTitle: "PoP 1 (1989)",
-            bg: "/static/images/pop1_bg.jpg",
+            bg: "/static/images/pop1_bg.webp",
             logo: "/static/images/pop1_logo.svg",
             platforms: ["DOS", "SNES", "NES", "Amiga", "GBC", "Apple II", "Genesis / MD"],
             categories: ["Any% (Standard)", "Any% (No Major Glitches)", "Any% (No Exit Glitch)", "100%", "100% (No Major Glitches)", "All Levels"]
@@ -21,8 +21,8 @@ const CONFIG = {
             id: "pop2",
             name: "Prince of Persia 2: The Shadow & The Flame (1993)",
             shortTitle: "PoP 2 (1993)",
-            bg: "/static/images/pop2_bg.jpg",
-            logo: "/static/images/pop2_logo.png",
+            bg: "/static/images/pop2_bg.webp",
+            logo: "/static/images/pop2_logo.webp",
             platforms: ["DOS", "SNES"],
             categories: ["Any%"]
         },
@@ -30,8 +30,8 @@ const CONFIG = {
             id: "pop3d",
             name: "Prince of Persia 3D (1999)",
             shortTitle: "PoP 3D / Arabian Nights",
-            bg: "/static/images/pop_3d_bg.jpg",
-            logo: "/static/images/pop_3d.png",
+            bg: "/static/images/pop_3d_bg.webp",
+            logo: "/static/images/pop_3d.webp",
             platforms: ["PC", "Dreamcast"],
             platformGameNames: {
                 "Dreamcast": "Prince of Persia: Arabian Nights (2000)"
@@ -43,7 +43,7 @@ const CONFIG = {
             name: "Prince of Persia: The Sands of Time (2003)",
             shortTitle: "The Sands of Time",
             bg: "/static/images/pop_sot_bg.jpg",
-            logo: "/static/images/pop_sot_logo.png",
+            logo: "/static/images/pop_sot_logo.webp",
             platforms: ["PC", "PS2", "GCN", "Xbox"],
             categories: ["Any% (Standard)", "Any% (Zipless)", "Any% (No Major Glitches)", "All Collectibles (Standard)", "All Collectibles (Zipless)", "All Collectibles (NMG)", "100%", "100% (No Major Glitches)"]
         },
@@ -51,8 +51,8 @@ const CONFIG = {
             id: "ww",
             name: "Prince of Persia: Warrior Within (2004)",
             shortTitle: "PoP: WW / Revelations",
-            bg: "/static/images/pop_ww_bg.jpg",
-            logo: "/static/images/pop_ww_logo.png",
+            bg: "/static/images/pop_ww_bg.webp",
+            logo: "/static/images/pop_ww_logo.webp",
             platforms: ["PC", "PS2", "GCN", "Xbox", "PSP", "iOS"],
             platformGameNames: {
                 "PSP": "Prince of Persia: Revelations (2005)"
@@ -63,7 +63,7 @@ const CONFIG = {
             id: "t2t",
             name: "Prince of Persia: The Two Thrones (2005)",
             shortTitle: "PoP: T2T / Rival Swords",
-            bg: "/static/images/pop_t2t_bg.jpeg",
+            bg: "/static/images/pop_t2t_bg.webp",
             logo: "/static/images/pop_t2t_logo.webp",
             platforms: ["PC", "PS2", "GCN", "Xbox", "PSP", "Wii"],
             platformGameNames: {
@@ -76,7 +76,7 @@ const CONFIG = {
             id: "pop2008",
             name: "Prince of Persia (2008)",
             shortTitle: "PoP 2008",
-            bg: "/static/images/pop_2008_bg.jpg",
+            bg: "/static/images/pop_2008_bg.webp",
             logo: "/static/images/pop_2008.webp",
             platforms: ["PC", "PS3", "X360"],
             categories: ["Any% (Standard)", "Any% (No Major Glitches)", "All Seeds (Standard)", "All Seeds (No Major Glitches)", "Epilogue Any%", "Epilogue All Frescos"]
@@ -85,8 +85,8 @@ const CONFIG = {
             id: "tfs",
             name: "Prince of Persia: The Forgotten Sands (2010)",
             shortTitle: "The Forgotten Sands",
-            bg: "/static/images/pop_tfs_bg.jpg",
-            logo: "/static/images/pop_tfs_logo.png",
+            bg: "/static/images/pop_tfs_bg.webp",
+            logo: "/static/images/pop_tfs_logo.webp",
             platforms: ["PC", "PS3", "X360"],
             categories: ["Any% (Standard)", "Any% (No Energy Glitches)", "Any% (No Major Glitches)"]
         },
@@ -103,8 +103,8 @@ const CONFIG = {
             id: "rogue",
             name: "The Rogue Prince of Persia (2025)",
             shortTitle: "The Rogue PoP",
-            bg: "/static/images/rogue_pop_bg.png",
-            logo: "/static/images/rogue_pop.png",
+            bg: "/static/images/rogue_pop_bg.webp",
+            logo: "/static/images/rogue_pop.webp",
             platforms: ["PC", "PS5", "Series X/S", "Switch", "Switch 2"],
             categories: ["Any% (Unseeded)", "Any% (Seeded)", "Fresh File (Corrupted)", "Story Journey"]
         }

@@ -4,17 +4,32 @@ import { parseHeader, parseBlob2, decompressBlob1, resolveCheckpointCode, HEADER
 import { Schema } from './js/schema.js';
 import { PopSave } from './js/popsave.js';
 import { loadSaveData } from './js/tree_builder.js';
-import { SCHEMA_CACHE } from './js/data_schema.js';
-import { FORGE_NAME_REGISTRY } from './js/data_forge_names.js';
 
-// Built once at startup (schema_cache.json/forge_name_registry.json are baked into
-// data_schema.js/data_forge_names.js as plain JS -- fetch()ing local JSON is blocked by CORS the
-// moment this page is opened via file:// instead of served over http://, so this is what actually
-// makes "double-click index.html, no server, no Python" work).
-const schema = new Schema(SCHEMA_CACHE, FORGE_NAME_REGISTRY);
-const ps = new PopSave(schema);
+// The schema and name tables are several megabytes, so they are fetched only once a save is about to be
+// opened, and then reused. (Like the rest of this page's modules, they need the site to be served over
+// http; opening index.html from disk does not work.)
+let parserPromise = null;
+function loadParser() {
+    if (!parserPromise) {
+        parserPromise = Promise.all([import('./js/data_schema.js'), import('./js/data_forge_names.js')])
+            .then(([{ SCHEMA_CACHE }, { FORGE_NAME_REGISTRY }]) => {
+                const schema = new Schema(SCHEMA_CACHE, FORGE_NAME_REGISTRY);
+                return { schema, ps: new PopSave(schema) };
+            })
+            .catch((error) => {
+                parserPromise = null;   // try again on the next attempt
+                throw error;
+            });
+    }
+    return parserPromise;
+}
 
-function loadSaveFromBytes(bytes, fileName) {
+// Starts the download early, while the user is still choosing a file; errors surface when it is used
+function preloadParser() {
+    loadParser().catch(() => {});
+}
+
+function loadSaveFromBytes({ schema, ps }, bytes, fileName) {
     const header = parseHeader(bytes);
     const blob2Raw = parseBlob2(bytes, HEADER_SIZE, header.blob2Size);
     const [checkpointHash, checkpointRegion] = resolveCheckpointCode(blob2Raw.checkpointCode);
@@ -223,9 +238,10 @@ function applyLoadResult(result) {
 
 async function loadSaveFile(file) {
     try {
-        const buf = await file.arrayBuffer();
+        document.getElementById('page-subtitle').textContent = `Loading ${file.name}\u2026`;
+        const [parser, buf] = await Promise.all([loadParser(), file.arrayBuffer()]);
         const bytes = new Uint8Array(buf);
-        applyLoadResult(loadSaveFromBytes(bytes, file.name));
+        applyLoadResult(loadSaveFromBytes(parser, bytes, file.name));
     } catch (e) {
         applyLoadResult({ error: e.message });
     }
@@ -241,7 +257,10 @@ fileInput.addEventListener('change', () => {
     if (fileInput.files[0]) loadSaveFile(fileInput.files[0]);
     fileInput.value = '';   // allow picking the same file again later
 });
-document.getElementById('btn-load').addEventListener('click', () => fileInput.click());
+document.getElementById('btn-load').addEventListener('click', () => {
+    preloadParser();
+    fileInput.click();
+});
 
 // ---- drag-and-drop: plain browser File API, no native path needed since we only ever read bytes ----
 const dropZone = document.getElementById('drop-zone');
@@ -249,6 +268,7 @@ const dropZone = document.getElementById('drop-zone');
     dropZone.addEventListener(evt, (e) => {
         e.preventDefault();
         dropZone.classList.add('drag-over');
+        preloadParser();
     });
 });
 ['dragleave'].forEach((evt) => {

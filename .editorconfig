@@ -1,0 +1,22 @@
+# Shared editor settings. Line endings are left to Git.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{css,yml,yaml,json,csproj,slnx}]
+indent_size = unset
+
+[{pop1-summer-tournament,pop1-summer-tournament-2}/**]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[{*.min.js,**/data*.js,pop-2008/mission-tree/dagre.min.js}]
+insert_final_newline = unset
+trim_trailing_whitespace = unset

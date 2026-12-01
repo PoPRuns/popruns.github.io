@@ -105,7 +105,7 @@ fetch("data.json")
           const link = document.createElement('a');
           const icon = document.createElement('i');
           icon.style.fontSize = '1.5em';
-          icon.classList.add('fa', 'fa-youtube-play');
+          icon.classList.add('fa-brands', 'fa-youtube');
           link.appendChild(icon);
           link.href = match.youtube;
           link.target = '_blank';
@@ -134,9 +134,9 @@ fetch("data.json")
           const difference = val - averageTime;
           return acc + (difference * difference);
         }, 0);
-        const letiance = sumOfSquaredDifferences / times.length;
+        const variance = sumOfSquaredDifferences / times.length;
         playerObj.average = averageTime;
-        playerObj.standardDeviation = Math.sqrt(letiance);
+        playerObj.standardDeviation = Math.sqrt(variance);
       }
 
       playerObj.fastestTime = Math.min.apply(null, times);

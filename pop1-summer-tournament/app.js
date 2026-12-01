@@ -98,8 +98,8 @@ fetch("data.json")
         let difference = val - averageTime;
         return acc + (difference * difference);
       }, 0);
-      let letiance = sumOfSquaredDifferences / times.length;
-      let standardDeviation = Math.sqrt(letiance);
+      let variance = sumOfSquaredDifferences / times.length;
+      let standardDeviation = Math.sqrt(variance);
 
       // Push the stat object to the sortedStats array
       sortedStats.push({
@@ -141,8 +141,8 @@ fetch("data.json")
       let difference = val - overallStats.totalAverageTime;
       return acc + (difference * difference);
     }, 0);
-    let letiance = sumOfSquaredDifferences / overallStats.totalTimes.length;
-    overallStats.totalStandardDeviation = Math.sqrt(letiance);
+    let variance = sumOfSquaredDifferences / overallStats.totalTimes.length;
+    overallStats.totalStandardDeviation = Math.sqrt(variance);
 
     // Iterate through the sorted stats and assign them to the HTML elements
     sortedStats.forEach(function (stat) {
@@ -256,7 +256,7 @@ function updateMatchData(matchElement, match, topLife, bottomLife, final = false
     scheduleResults.push(scheduleResult);
   }
   if (match.youtube) {
-    matchDataElement.querySelector('.youtube').innerHTML = `<a href=${match.youtube} target="_blank"><i class="fa fa-youtube-play"></i>Recap</a>`;
+    matchDataElement.querySelector('.youtube').innerHTML = `<a href=${match.youtube} target="_blank"><i class="fa-brands fa-youtube"></i>Recap</a>`;
   }
 }
 

@@ -34,7 +34,7 @@ def collect_routes():
         if "index.html" in files:
             routes.append(root.lstrip(".").replace("\\", "/"))
 
-    return sorted(routes)
+    return sorted(set(routes))
 
 def generate_sitemap_xml(routes, output="sitemap.xml", base_url=DEFAULT_BASE_URL):
     print("Generating sitemap.xml...")
@@ -65,6 +65,8 @@ def generate_sitemap_html(routes, output="sitemap.html"):
 
     script_nav = SubElement(head, "script", src="/static/js/navbar.js", defer="defer")
     script_nav.text = ""
+
+    SubElement(head, "link", rel="stylesheet", href="/static/components.css")
 
     style = SubElement(head, "style")
     style.text = """
@@ -137,9 +139,11 @@ def path(p):
 
 def run_web_server():
     try:
-        with http.server.ThreadingHTTPServer(("", PORT), http.server.SimpleHTTPRequestHandler) as httpd:
+        # Listen on loopback only: this serves the whole working directory, including .git and ignored files
+        with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), http.server.SimpleHTTPRequestHandler) as httpd:
             with open("404.html") as html_file:
-                httpd.RequestHandlerClass.error_message_format = html_file.read()
+                # The server %-formats this string, so literal percent signs have to be escaped
+                httpd.RequestHandlerClass.error_message_format = html_file.read().replace("%", "%%")
             print(f"Serving at http://127.0.0.1:{PORT}/ (Ctrl+C to stop)")
             httpd.serve_forever()
     except KeyboardInterrupt:

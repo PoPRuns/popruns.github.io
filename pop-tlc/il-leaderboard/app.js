@@ -73,6 +73,20 @@ function renderTabButtons(tab) {
     }
 }
 
+const responseCache = new Map(); // URL -> promise of the parsed response
+
+function fetchJsonCached(url) {
+    if (!responseCache.has(url)) {
+        const request = fetch(url).then(response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.json();
+        });
+        request.catch(() => responseCache.delete(url)); // failures are retried next time
+        responseCache.set(url, request);
+    }
+    return responseCache.get(url);
+}
+
 async function fetchRunData(levelId, varKey = null, varValue = null) {
     let url = `https://www.speedrun.com/api/v1/leaderboards/${GAME_ID}/level/${levelId}/${IL_CAT_ID}?top=1&embed=players`;
     if (varKey && varValue) {
@@ -80,8 +94,7 @@ async function fetchRunData(levelId, varKey = null, varValue = null) {
     }
 
     try {
-        const response = await fetch(url);
-        const data = await response.json();
+        const data = await fetchJsonCached(url);
         const bestRun = data.data.runs.find(item => item.place === 1);
 
         if (bestRun) {
@@ -117,9 +130,9 @@ function populateRunCell(info, cell) {
     const timeDiv = document.createElement('div');
     timeDiv.innerText = `${formatTime(time)}`;
     timeDiv.style.color = 'rgba(209,213,219,.8)';
-    if (runLink !== undefined) {
+    if (isHttpUrl(runLink)) {
         timeDiv.style.cursor = 'pointer';
-        timeDiv.onclick = () => window.open(runLink, "_blank");
+        timeDiv.onclick = () => window.open(runLink, "_blank", "noopener,noreferrer");
     }
     cell.appendChild(timeDiv);
     if (playerId !== null) {
@@ -154,8 +167,8 @@ function insertSingle(row, levelId, noOfCategories) {
 function renderDataToHTML(tab) {
     renderTabButtons(tab);
     const tabObj = tabs[tab];
-    const mainContainter = document.getElementById('dymanic');
-    mainContainter.innerText = "";
+    const mainContainer = document.getElementById('dynamic');
+    mainContainer.innerText = "";
     const levelsTable = document.createElement('table');
     const levelsRow = document.createElement('tr');
     const emptyCell = document.createElement('th');
@@ -167,7 +180,7 @@ function renderDataToHTML(tab) {
         levelsRow.appendChild(categoryCell);
     });
     levelsTable.appendChild(levelsRow);
-    mainContainter.appendChild(levelsTable);
+    mainContainer.appendChild(levelsTable);
 
     for (const levelId in levelMapping) {
         const levelName = levelMapping[levelId];

@@ -1565,7 +1565,7 @@ const initialData = [
                 }
             },
             {
-                title: "Azure Damuscus Ingots",
+                title: "Azure Damascus Ingots",
                 completedPercent: 0,
                 description: "Ingots don't directly give % but upgrades that give % are locked behind them.",
                 data: {

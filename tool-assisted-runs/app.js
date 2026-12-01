@@ -349,9 +349,7 @@ function makeNotesRow(record) {
     td.appendChild(contentWrap);
     notesTr.appendChild(td);
 
-    return {
-        row: notesTr,
-    };
+    return notesTr;
 }
 
 function filterRuns() {
@@ -415,13 +413,17 @@ function renderTable() {
 
     filtered.forEach((record) => {
         const row = makeRow(record);
-        const notesHandle = makeNotesRow(record);
-        const notesRow = notesHandle.row;
+        let notesRow = null; // built on first expand
 
         const toggleNotes = (e) => {
             if (e.target.closest("a") || e.target.closest("button")) return;
             const isExpanded = row.getAttribute("aria-expanded") === "true";
             const nextExpanded = !isExpanded;
+
+            if (!notesRow) {
+                notesRow = makeNotesRow(record);
+                row.after(notesRow);
+            }
 
             row.setAttribute("aria-expanded", nextExpanded);
             notesRow.hidden = !nextExpanded;
@@ -437,7 +439,6 @@ function renderTable() {
         });
 
         recordsBodyEl.appendChild(row);
-        recordsBodyEl.appendChild(notesRow);
     });
 }
 

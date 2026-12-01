@@ -4,10 +4,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PoPRuns - Prince of Persia Speedruns</title>
-    <base href="/"/>
-    <link id="favicon" rel="icon" type="image/png" href="https://speedrun.com/static/theme/mwzg4n8y/favicon.png?v=0697428" />
-    <link rel="stylesheet" href="__blazor/wwwroot/PoprunsBlazorPages.styles.css" />
+    <title>Page not found - PoPRuns</title>
+    <link rel="icon" type="image/png" href="https://speedrun.com/static/theme/mwzg4n8y/favicon.png?v=0697428" />
     <link rel="stylesheet" href="/static/theme.css" />
     <style>
         body {
@@ -16,27 +14,30 @@
             min-height: 100vh;
         }
 
-        #app {
+        main {
             display: flex;
-            flex-direction: column;
             flex: 1 0 auto;
         }
+
+        .error-404-image {
+            background-image: url('/static/images/404.png');
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: contain;
+            flex: 1;
+            min-height: min(50vw, 50vh);
+        }
     </style>
+    <script src="/static/js/navbar.js" defer></script>
+    <script src="/static/js/footer.js" defer></script>
+    <link rel="stylesheet" href="/static/components.css">
 </head>
 
 <body style="margin: 0; padding: 0; background: #0d0d0d; color: white;">
-    
-    <script src="/static/js/footer.js" defer></script>
-    <script src="/static/js/navbar.js" defer></script>
-    <popruns-navbar id="temp-popruns-navbar"></popruns-navbar>
-    <div id="app"></div>
-    <script>
-        function removeTempNavbar() { document.querySelector('#temp-popruns-navbar')?.remove(); }
-
-        const favicon = document.getElementById("favicon");
-        function setFavicon(href) { favicon.href = href; }
-    </script>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <popruns-navbar></popruns-navbar>
+    <main>
+        <div class="error-404-image" role="img" aria-label="404: page not found"></div>
+    </main>
 </body>
 
 </html>

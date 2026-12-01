@@ -236,9 +236,11 @@ const populateTable = (row, col) => {
         runRow.insertCell().textContent = player;
 
         const timeParsed = parseHyperlinkFormula(time);
+        // The URL comes from the spreadsheet: only web links are made clickable
         const link = document.createElement('a');
-        link.href = timeParsed.url;
+        if (isHttpUrl(timeParsed.url)) link.href = timeParsed.url;
         link.target = "_blank";
+        link.rel = "noopener noreferrer";
         link.textContent = timeParsed.text;
         runRow.insertCell().appendChild(link);
 

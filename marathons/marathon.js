@@ -13,24 +13,6 @@
 
     const $ = (id) => document.getElementById(id);
     const $$ = (sel) => document.querySelectorAll(sel);
-    const escapeHTML = (s) => (s ? String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : "");
-
-    function getTimezoneOffsetMinutes(timeZone) {
-        try {
-            const now = new Date();
-            const invDate = new Date(now.toLocaleString("en-US", { timeZone: "UTC" }));
-            const targetDate = new Date(now.toLocaleString("en-US", { timeZone }));
-            return Math.round((targetDate.getTime() - invDate.getTime()) / (60 * 1000));
-        } catch (e) {
-            return 0;
-        }
-    }
-
-    function formatTimezoneOffset(offsetMinutes) {
-        const sign = offsetMinutes >= 0 ? "+" : "-";
-        const abs = Math.abs(offsetMinutes);
-        return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
-    }
 
     function renderMarathonTemplate(container) {
         if (!container || container.dataset.poprunsMarathonRendered === "true") return;
@@ -203,40 +185,7 @@
 
     function populateTimezoneDropdown() {
         const select = $("schedule-tz-select");
-        if (!select) return;
-
-        let timezones = [];
-        if (typeof Intl.supportedValuesOf === "function") {
-            try {
-                timezones = Intl.supportedValuesOf("timeZone");
-            } catch (e) {}
-        }
-
-        if (!timezones?.length) {
-            timezones = [
-                "UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
-                "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Helsinki", "Europe/Moscow",
-                "Asia/Dubai", "Asia/Kolkata", "Asia/Bangkok", "Asia/Singapore", "Asia/Tokyo",
-                "Australia/Sydney", "Pacific/Auckland", "America/Sao_Paulo"
-            ];
-        }
-
-        if (!timezones.includes(detectedTimezone)) timezones.push(detectedTimezone);
-        if (!timezones.includes("UTC")) timezones.push("UTC");
-        timezones = Array.from(new Set(timezones));
-
-        const tzObjects = timezones.map(tz => {
-            const offset = getTimezoneOffsetMinutes(tz);
-            return {
-                tz,
-                offset,
-                label: `(${formatTimezoneOffset(offset)}) ${tz.replace(/_/g, " ")}`
-            };
-        }).sort((a, b) => a.offset - b.offset || a.label.localeCompare(b.label));
-
-        select.innerHTML = tzObjects.map(item =>
-            `<option value="${item.tz}" ${item.tz === selectedTimezone ? "selected" : ""}>${item.label}</option>`
-        ).join("");
+        if (select) select.innerHTML = buildTimezoneOptionsHtml(selectedTimezone, detectedTimezone);
     }
 
     function handleScheduleTimezoneChange(e) {
@@ -310,16 +259,8 @@
         renderSchedule();
     }
 
-    function parseTimeToSeconds(timeStr) {
-        if (!timeStr) return 0;
-        const parts = timeStr.split(":").map(Number);
-        if (parts.some(isNaN)) return 0;
-        return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : (parts.length === 2 ? parts[0] * 60 + parts[1] : (parts.length === 1 ? parts[0] * 60 : 0));
-    }
-
     function renderSchedule() {
         const container = $("schedule-container");
-        const statsEl = $("schedule-stats");
         if (!container || !scheduleData?.items) return;
 
         if ($("btn-format-24h")) $("btn-format-24h").classList.toggle("active-time-format", scheduleTimeFormat === "24h");
@@ -334,14 +275,6 @@
 
         if ($("stat-runs")) $("stat-runs").textContent = allRuns.length;
         if ($("stat-runners")) $("stat-runners").textContent = uniqueRunners.size;
-
-        if (statsEl) {
-            statsEl.innerHTML = `
-                <span><i class="fa fa-gamepad"></i> <strong>${allRuns.length}</strong> Runs</span>
-                <span><i class="fa fa-users"></i> <strong>${uniqueRunners.size}</strong> Runners</span>
-                <span><i class="fa fa-globe"></i> Timezone: <strong>${escapeHTML(selectedTimezone.replace(/_/g, " "))}</strong></span>
-            `;
-        }
 
         const filteredItems = scheduleData.items.filter(item => {
             if (item.type === "break" || item.type === "end") {

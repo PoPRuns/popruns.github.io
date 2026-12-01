@@ -1,86 +1,16 @@
 import initialData from "./data.js";
+import { createAnalyzer } from "/static/js/save-analyzer.js";
 
-var renderData = structuredClone(initialData);
-
-function renderTabButtons(tab) {
-    const mainDiv = document.getElementById('tab-buttons-container');
-    mainDiv.innerText = '';
-    renderData.forEach(obj => {
-        const tabButton = document.createElement('button');
-        tabButton.classList.add("tab-button");
-        if (obj.tab === tab) {
-            tabButton.classList.add("tab-button-selected");
-        }
-        tabButton.onclick = () => renderDataToHTML(obj.tab);
-        tabButton.innerText = obj.tab;
-        mainDiv.appendChild(tabButton);
-    });
-}
-
-function renderDataToHTML(tab) {
-    renderTabButtons(tab);
-    const mainDiv = document.getElementById('dynamic');
-    mainDiv.innerText = '';
-    renderData.find(obj => obj.tab === tab).data.forEach(section => {
-        const sectionTitleDiv = document.createElement('div');
-        sectionTitleDiv.classList.add("section-header");
-        const sectionTitleSpan = document.createElement('span');
-        sectionTitleSpan.innerText = section.title;
-        sectionTitleDiv.appendChild(sectionTitleSpan);
-        if (section.percentage > 0) {
-            const percentageDiv = document.createElement('div');
-            percentageDiv.classList.add("percent-box");
-            const roundedCompletion = Math.round(section.completedPercent * 100) / 100;
-            percentageDiv.innerText = `${roundedCompletion} / ${section.percentage} %`;
-            sectionTitleDiv.appendChild(percentageDiv);
-        }
-        mainDiv.appendChild(sectionTitleDiv);
-        const sectionDescriptionDiv = document.createElement('div');
-        sectionDescriptionDiv.classList.add('section-description');
-        sectionDescriptionDiv.innerText = section.description;
-        mainDiv.appendChild(sectionDescriptionDiv);
-        const sectionData = document.createElement('div');
-        sectionData.classList.add('section-data');
-        for (const key in section.data) {
-            const value = section.data[key];
-            const listItemDiv = document.createElement('div');
-            listItemDiv.classList.add("section-list-item");
-            const listItem = document.createElement('span');
-            listItem.innerText = `${value.isUnlocked ? "☑️" : "❌"} ${value.displayName}`;
-            listItemDiv.appendChild(listItem);
-            if (value.quantity) {
-                const flowerImg = document.createElement('img');
-                if (value.quantity === 4) {
-                    flowerImg.src = 'full_flower.svg';
-                }
-                else {
-                    flowerImg.src = 'single_flower.svg';
-                }
-                flowerImg.width = flowerImg.width = 20;
-                listItemDiv.appendChild(flowerImg);
-            }
-            if (value.level > 0) {
-                const upgradesLeft = value.maxLevel - value.level;
-                value.description = `${value.level === 1 ? "" : `+${value.level - 1}`} Unlocked${upgradesLeft ? `, ${upgradesLeft} Upgrade(s) Left` : ""}`;
-            }
-            if (value.description) {
-                const itemDesc = document.createElement('span');
-                itemDesc.classList.add('item-description');
-                itemDesc.innerText = `— ${value.description}`;
-                listItemDiv.appendChild(itemDesc);
-            }
-            sectionData.appendChild(listItemDiv);
-        }
-        mainDiv.appendChild(sectionData);
-    });
-}
-window.renderDataToHTML = renderDataToHTML;
-
-function openFolderDialog() {
-    var input = document.getElementById('folderInput');
-    input.click();
-}
-window.openFolderDialog = openFolderDialog;
+const analyzer = createAnalyzer(initialData, {
+    // Soma flower items show whether they grant a petal or a whole flower
+    createItemIcon(value) {
+        if (!value.quantity) return null;
+        const flowerImg = document.createElement('img');
+        flowerImg.src = value.quantity === 4 ? 'full_flower.svg' : 'single_flower.svg';
+        flowerImg.width = 20;
+        return flowerImg;
+    }
+});
 
 function processJson(jsonObj) {
     const sceneList = jsonObj.m_list;
@@ -94,7 +24,7 @@ function processJson(jsonObj) {
 
     const entityManager = sceneList.find(obj => obj.m_sceneName === "EntitiesManager");
     const progressionData = entityManager.m_entities[0].m_frames[0].m_dataList.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.PlayerProgressionSubComponent+PlayerProgressionSaveData")?.m_progression;
-    const unlockedAbilites = progressionData.m_playerAbilitiesProgressionData.m_unlockedAbilities;
+    const unlockedAbilities = progressionData.m_playerAbilitiesProgressionData.m_unlockedAbilities;
     const unlockedAmulets = progressionData.m_playerStoneOfKnowledgeProgressionData.m_unlockedStoneOfKnowledges;
     const amuletLevels = progressionData.m_playerStoneOfKnowledgeProgressionData.m_stoneLevels;
     const unlockedSkins = progressionData.m_playerSkinProgressionData.m_unlockedSkins.map(obj => obj.m_skin);
@@ -105,18 +35,8 @@ function processJson(jsonObj) {
     const mapSaveData = entityManager.m_entities[0].m_frames[0].m_dataList.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.PlayerMapSubComponent+PlayerMapSaveData");
     const unlockedLevels = mapSaveData.m_uncoveredLevels.map(obj => obj.key);
 
-    renderData = structuredClone(initialData);
-
-    function updateSectionData(tab, sectionTitle, percentPerItem, checkUnlock) {
-        const section = renderData.find(obj => obj.tab === tab).data.find(section => section.title === sectionTitle);
-        const sectionData = section.data;
-        for (var item in sectionData) {
-            const itemProps = sectionData[item];
-            const isUnlocked = checkUnlock(item, itemProps);
-            itemProps.isUnlocked = isUnlocked;
-            section.completedPercent += isUnlocked * (itemProps.level ?? 1) * (itemProps.quantity ?? 1) * percentPerItem;
-        }
-    }
+    analyzer.reset();
+    const updateSectionData = analyzer.updateSection;
 
     function checkQuestCompletion(GUID) {
         const questInfo = questInfoList.find(obj => obj.m_GUID === GUID);
@@ -194,11 +114,11 @@ function processJson(jsonObj) {
     });
 
     updateSectionData("Base - 100%", "Abilities", (1 / 2), (ability, _) => {
-        return unlockedAbilites.includes(ability);
+        return unlockedAbilities.includes(ability);
     });
 
     updateSectionData("Base - 100%", "Athra Surges", (1 / 2), (surge, _) => {
-        return unlockedAbilites.includes(surge);
+        return unlockedAbilities.includes(surge);
     });
 
     updateSectionData("Base - 100%", "Amulets", (5 / 98), (amulet, amuletProps) => {
@@ -288,7 +208,7 @@ function processJson(jsonObj) {
         return (questState === "Ended");
     });
 
-    updateSectionData("Essentials %", "Azure Damuscus Ingots", 0, (ingot, _) => {
+    updateSectionData("Essentials %", "Azure Damascus Ingots", 0, (ingot, _) => {
         return checkIEPickedFromScene(ingot.slice(3));
     });
 
@@ -304,7 +224,7 @@ function processJson(jsonObj) {
         return unlockedSkins.includes(skin);
     });
 
-    renderDataToHTML("Base - 100%");
+    analyzer.render("Base - 100%");
 }
 
 function handleChangeSaveFile(e) {
@@ -338,36 +258,15 @@ function handleChangeSaveFile(e) {
                     const newData = new Blob([data.slice(1074)], { type: 'application/gzip' });
                     const ds = new DecompressionStream("gzip");
                     const decompressedStream = newData.stream().pipeThrough(ds);
-                    // Read the decompressed data as chunks
-                    const saveReader = decompressedStream.getReader();
-                    const chunks = [];
 
                     (async function () {
                         try {
-                            while (true) {
-                                const { done, value } = await saveReader.read();
-                                if (done) break;
-                                chunks.push(value);
-                            }
-
-                            // Concatenate all chunks into a single ArrayBuffer
-                            const concatenated = chunks.reduce((acc, chunk) => {
-                                const chunkArray = new Uint8Array(chunk);
-                                const tmp = new Uint8Array(acc.byteLength + chunkArray.byteLength);
-                                tmp.set(new Uint8Array(acc), 0);
-                                tmp.set(chunkArray, acc.byteLength);
-                                return tmp.buffer;
-                            }, new ArrayBuffer(0));
-
-                            const textDecoder = new TextDecoder('utf-8');
-                            const text = textDecoder.decode(concatenated);
+                            const text = await new Response(decompressedStream).text();
                             const jsonObj = JSON.parse(text.substring(text.indexOf('{"m_list')).replaceAll("Infinity", "null"));
                             console.info("Decoded JSON:", jsonObj);
                             processJson(jsonObj);
                         } catch (error) {
                             console.error("Error reading file stream:", error);
-                        } finally {
-                            saveReader.releaseLock();
                         }
                     })();
                 };
@@ -384,14 +283,4 @@ function handleChangeSaveFile(e) {
 }
 window.handleChangeSaveFile = handleChangeSaveFile;
 
-function handleCopyLocation(e) {
-    navigator.clipboard.writeText(e.target.value);
-    document.getElementById("save-location-tooltip-click").style.visibility = "visible";
-    setTimeout(() => {
-        document.getElementById("save-location-tooltip-click").style.visibility = "hidden";
-    }, 3000);
-}
-window.handleCopyLocation = handleCopyLocation;
-
-renderTabButtons("Base - 100%");
-renderDataToHTML("Base - 100%");
+analyzer.render("Base - 100%");

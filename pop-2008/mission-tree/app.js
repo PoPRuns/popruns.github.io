@@ -40,16 +40,6 @@ const referencedAsSource = new Set();
 const cyContainer = document.getElementById('cy');
 const treeViewport = document.getElementById('treeViewport');
 
-function typeBadgeFor(node) {
-    if (node.kind === 'gate') {
-        return node.gateType === 'Or' ? 'badge-gate-or' : 'badge-gate-and';
-    }
-    if (node.type === 'MissionItemList') return 'badge-list';
-    if (node.type === 'MissionItemFertileGround') return 'badge-fertile';
-    if (node.type === 'DLCMissionAddon') return 'badge-dlc';
-    return 'badge-sequencer';
-}
-
 function typeLabelFor(node) {
     if (node.kind === 'gate') return node.gateType === 'Or' ? 'OR Gate' : 'AND Gate';
     return (node.type || '').replace('MissionItem', '');
@@ -108,18 +98,6 @@ missionNodes.forEach(node => {
         children.forEach(c => criticalConnectedIds.add(c.target.id || c.target.name));
     }
 });
-
-function unconfirmedBadge(node) {
-    if (node.kind !== 'item' || !node.completion) return '';
-    const rule = node.completion.rule;
-    if (rule === 'default-unknown') {
-        return '<span class="req-condition-tag cond-unconfirmed" title="No internal completion signal wired -- presumably all children">unconfirmed</span>';
-    }
-    if (rule === 'not-decoded') {
-        return '<span class="req-condition-tag cond-unconfirmed">not decoded</span>';
-    }
-    return '';
-}
 
 // ---------------------------------------------------------------------------
 // Graph View (Cytoscape + Dagre - Zero Repetition, Multi In & Out)
