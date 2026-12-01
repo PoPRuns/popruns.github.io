@@ -1,12 +1,3 @@
-﻿.background-root {
-    background-image: url('/static/images/pop_2008_map_bg.webp');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-    flex: 1 0 auto;
-}
-
 .foreground-root {
     background: #00000080;
     color: white;

@@ -1,9 +1,11 @@
-﻿using Microsoft.JSInterop;
+using Microsoft.JSInterop;
 
 namespace PoprunsBlazorPages.Pages;
 
 public static class JsUtils
 {
+    public static async Task SetBackgroundImage(this IJSRuntime js, string path) => await js.InvokeVoidAsync_("setBackgroundImage", path);
+
     public static async Task RemoveTempNavbar(this IJSRuntime js) => await js.InvokeVoidAsync_("removeTempNavbar");
 
     public static async Task SetFavicon(this IJSRuntime js, string href) => await js.InvokeVoidAsync_("setFavicon", href);
