@@ -1,40 +1,28 @@
 import datetime
 import http.server
 import os
-import os.path
-import re
-import shutil
-import subprocess
 import sys
 
 from xml.dom import minidom
 from xml.etree.ElementTree import Element, SubElement, tostring
 
+# A __pycache__ folder would otherwise be deployed along with the site
+sys.dont_write_bytecode = True
+import build_blazor
+
 PORT = 8080
 DEFAULT_BASE_URL = "https://popruns.github.io"
-BLAZOR_PAGES_PATH = "blazor/PoprunsBlazorPages"
-EXCLUDED_FOLDERS_FOR_STATIC = {"__blazor", "_framework", "blazor", ".github"}
+EXCLUDED_FOLDERS_FOR_STATIC = {"__blazor", "_framework", "blazor"}
 
-def collect_routes():
-    routes = []
+def walk_site():
+    for root, dirs, files in os.walk("."):
+        # Hidden folders (.git, .github, .claude...) are not part of the site
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_FOLDERS_FOR_STATIC and not d.startswith(".")]
+        yield root, files
 
-    print("Collecting Blazor routes...")
-    for root, dirs, files in os.walk(path(BLAZOR_PAGES_PATH)):
-        razor = next((file for file in files if file.endswith(".razor")), None)
-        if razor:
-            with open(os.path.join(root, razor), "r", encoding="utf-8") as f:
-                for line in f.readlines():
-                    match = re.search(r"\s*@page\s+\"([^\"]*)\s*", line)
-                    if match != None:
-                        routes.append(match.group(1))
-
+def collect_static_routes():
     print("Collecting Static HTML routes...")
-    for root, dirs, files in os.walk(path("."), topdown=True):
-        dirs[:] = [d for d in dirs if d not in EXCLUDED_FOLDERS_FOR_STATIC]
-        if "index.html" in files:
-            routes.append(root.lstrip(".").replace("\\", "/"))
-
-    return sorted(set(routes))
+    return [root.lstrip(".").replace("\\", "/") for root, files in walk_site() if "index.html" in files]
 
 def generate_sitemap_xml(routes, output="sitemap.xml", base_url=DEFAULT_BASE_URL):
     print("Generating sitemap.xml...")
@@ -108,35 +96,6 @@ def get_env(args):
     print(f"environment: {env}")
     return env
 
-def build(env):
-    if env == "local":
-        # in a live deployment, we don't need to remove these as we are already in a fresh environment
-        print("Removing existing published data...")
-        shutil.rmtree(path("_framework"), ignore_errors=True)
-        shutil.rmtree(path("__blazor"), ignore_errors=True)
-
-    print("Publishing PoprunsBlazorPages...")
-    process_resp = subprocess.run(["dotnet", "publish", path("blazor/PoprunsBlazorPages"), "-c", "Release", "-o", path("blazor/publish")])
-    if process_resp.returncode != 0:
-        print("Dotnet build failed...")
-        return False
-
-    print("Moving published data...")
-    # we do not remove anything from the blazor/publish directory so that for a local build,
-    #   dotnet can use caching to drastically speed up the publishing process
-    shutil.copytree(path("blazor/publish/wwwroot"), path("__blazor/wwwroot"))
-    shutil.move(path("__blazor/wwwroot/_framework"), path("_framework"))
-
-    if env == "deploy":
-        print("Removing blazor directory...")
-        shutil.rmtree(path("blazor"))
-    
-    print("Build done.")
-    return True
-
-def path(p):
-    return os.path.normpath(p)
-
 def run_web_server():
     try:
         # Listen on loopback only: this serves the whole working directory, including .git and ignored files
@@ -150,13 +109,18 @@ def run_web_server():
         print("Keyboard interrupt detected")
 
 if __name__ == "__main__":
-    routes = collect_routes()
+    build_blazor.remove_generated_pages(walk_site())
+    blazor_routes = build_blazor.collect_routes()
+    problems = build_blazor.check_routes(blazor_routes)
+    if problems:
+        sys.exit("\n".join(["Cannot generate the Blazor pages:", *problems]))
+
+    routes = sorted(set(blazor_routes + collect_static_routes()))
     generate_sitemap_xml(routes)
     generate_sitemap_html(routes)
 
     env = get_env(sys.argv)
-    build_resp = build(env)
-    if not build_resp:
+    if not build_blazor.build(env, blazor_routes):
         sys.exit(1)
     if env == "local":
         run_web_server()

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<!-- Host page of the Blazor app. Every Blazor @page route needs a copy of this file at its own path,
-     so that GitHub Pages serves it directly and unknown URLs get the plain 404.html. -->
+<!-- Host page of the Blazor app. The build copies it to the path of every Blazor @page route,
+     so that GitHub Pages serves each one directly and unknown URLs get the plain 404.html.
+     It is shared by all routes: set a page's own title with <PageTitle>. -->
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PoP 2008 Combo Generator</title>
+    <title>PoPRuns - Prince of Persia Speedruns</title>
     <base href="/"/>
     <link id="favicon" rel="icon" type="image/png" href="https://speedrun.com/static/theme/mwzg4n8y/favicon.png?v=0697428" />
     <link rel="stylesheet" href="__blazor/wwwroot/PoprunsBlazorPages.styles.css" />
@@ -33,12 +34,7 @@
     <script src="/static/js/navbar.js" defer></script>
     <popruns-navbar id="temp-popruns-navbar"></popruns-navbar>
     <div id="app"></div>
-    <script>
-        function removeTempNavbar() { document.querySelector('#temp-popruns-navbar')?.remove(); }
-
-        const favicon = document.getElementById("favicon");
-        function setFavicon(href) { favicon.href = href; }
-    </script>
+    <script src="__blazor/wwwroot/utils.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
 
