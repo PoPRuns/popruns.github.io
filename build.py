@@ -15,6 +15,8 @@ sys.dont_write_bytecode = True
 PORT = 8080
 DEFAULT_BASE_URL = "https://popruns.github.io"
 EXCLUDED_FOLDERS = {"__blazor", "_framework", "blazor"}
+# Pages of this domain that another repository deploys, so they are not found in this one
+EXTERNAL_ROUTES = ["/pop-mobile-browser"]
 
 def get_env(args):
     match args:
@@ -30,7 +32,7 @@ def walk_site():
         yield root, dirs, files
 
 def collect_routes():
-    return [root for root, dirs, files in walk_site() if "index.html" in files]
+    return [root for root, dirs, files in walk_site() if "index.html" in files] + EXTERNAL_ROUTES
 
 def generate_sitemap_xml(routes, output="sitemap.xml", base_url=DEFAULT_BASE_URL):
     print("Generating sitemap.xml...")

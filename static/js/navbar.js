@@ -3,6 +3,13 @@
  * Single-file reusable navbar for all pages across the repository.
  */
 (function () {
+    // Links and assets resolve against the origin that served this script, so that sibling
+    // sites (such as /pop-mobile-browser/) can load the navbar from here, even in a local preview.
+    const ORIGIN = (() => {
+        try { return new URL(document.currentScript.src).origin; } catch (e) { return ''; }
+    })();
+    const site = (path) => ORIGIN + path;
+
     const MARATHON_REGISTRY = [
         { year: 2026, status: 'archive', label: '2026', title: 'PoPRuns 11: "Ported to PC" (2026)', available: true },
         { year: 2025, status: 'archive', label: '2025', title: 'PoPRuns 10: "The End" (2025)', available: true },
@@ -62,7 +69,7 @@
         currentList.forEach(item => {
             if (item.available) {
                 const a = document.createElement('a');
-                a.href = `/marathons/${item.year}/`;
+                a.href = site(`/marathons/${item.year}/`);
                 a.className = `nav-dropdown-item${activeYear === item.year ? ' active' : ''}`;
                 a.setAttribute('title', item.title);
                 a.innerHTML = `
@@ -92,7 +99,7 @@
         archiveList.forEach(item => {
             if (item.available) {
                 const a = document.createElement('a');
-                a.href = `/marathons/${item.year}/`;
+                a.href = site(`/marathons/${item.year}/`);
                 a.className = `nav-dropdown-item${activeYear === item.year ? ' active' : ''}`;
                 a.setAttribute('title', item.title);
                 a.innerHTML = `
@@ -121,7 +128,7 @@
         if (document.querySelector('link[href$="/static/components.css"]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/static/components.css';
+        link.href = site('/static/components.css');
         document.head.appendChild(link);
     }
 
@@ -144,13 +151,13 @@
         navStart.className = 'nav-start';
 
         const brandLink = document.createElement('a');
-        brandLink.href = '/';
+        brandLink.href = site('/');
         brandLink.className = 'nav-brand';
         brandLink.title = 'PoPRuns';
         brandLink.setAttribute('aria-label', 'PoPRuns Home');
 
         const logoImg = document.createElement('img');
-        logoImg.src = `/static/images/popruns_logo.webp`;
+        logoImg.src = site('/static/images/popruns_logo.webp');
         logoImg.alt = 'PoPRuns Logo';
         brandLink.appendChild(logoImg);
         navStart.appendChild(brandLink);
@@ -173,7 +180,7 @@
 
         if (showHomeLink) {
             const homeLink = document.createElement('a');
-            homeLink.href = '/';
+            homeLink.href = site('/');
             homeLink.className = 'nav-link';
             homeLink.title = 'Return to PoPRuns Home';
             homeLink.innerHTML = `

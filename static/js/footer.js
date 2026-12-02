@@ -3,12 +3,19 @@
  * Single-file reusable footer for all pages across the repository.
  */
 (function () {
+    // Links and assets resolve against the origin that served this script, so that sibling
+    // sites (such as /pop-mobile-browser/) can load the footer from here, even in a local preview.
+    const ORIGIN = (() => {
+        try { return new URL(document.currentScript.src).origin; } catch (e) { return ''; }
+    })();
+    const site = (path) => ORIGIN + path;
+
     // Pages link the stylesheet in their <head>; this covers any page that does not
     function injectStyles() {
         if (document.querySelector('link[href$="/static/components.css"]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '/static/components.css';
+        link.href = site('/static/components.css');
         document.head.appendChild(link);
     }
 
@@ -26,28 +33,42 @@
         return `
             <div class="footer-content">
                 <div class="footer-brand">
-                    <a href="/">
-                        <img src="/static/images/popruns_logo.webp" alt="PoPRuns Logo" height="32">
+                    <a href="${site('/')}">
+                        <img src="${site('/static/images/popruns_logo.webp')}" alt="PoPRuns Logo" height="32">
                     </a>
                     <p>PoPRuns - Home of Prince of Persia speedruns, challenge runs, and tool-assisted exploration.</p>
                 </div>
 
                 <div class="footer-links">
-                    <a href="/">
+                    <a href="${site('/')}">
                         <i class="fa fa-home"></i>
                         PoPRuns Home
                     </a>
-                    <a href="/marathons/">
+                    <a href="${site('/marathons/')}">
                         <i class="fa fa-calendar-alt"></i>
                         Marathons
                     </a>
-                    <a href="/tool-assisted-runs/">
+                    <a href="${site('/tool-assisted-runs/')}">
                         <i class="fa fa-bolt"></i>
                         Tool-Assisted Runs
+                    </a>
+                    <a href="${site('/pop-mobile-browser/')}">
+                        <i class="fa fa-mobile-screen"></i>
+                        Mobile Archive
                     </a>
                 </div>
             </div>
         `;
+    }
+
+    // Fills a <popruns-footer> that has no content of its own. A page can still add extra
+    // content below the links by giving children slot="extra"; they are kept and moved in.
+    function populateCustomFooter(el) {
+        const extras = Array.from(el.children).filter(child => child.getAttribute('slot') === 'extra');
+        if (el.hasChildNodes() && !extras.length) return;
+        el.innerHTML = generateFooterHTML();
+        const content = el.querySelector('.footer-content');
+        extras.forEach(extra => content.appendChild(extra));
     }
 
     function initFooter() {
@@ -57,11 +78,7 @@
         // 1. If <popruns-footer> custom elements exist, populate them
         const customFooters = document.querySelectorAll('popruns-footer');
         if (customFooters.length > 0) {
-            customFooters.forEach(el => {
-                if (!el.hasChildNodes()) {
-                    el.innerHTML = generateFooterHTML();
-                }
-            });
+            customFooters.forEach(populateCustomFooter);
             return;
         }
 
@@ -86,9 +103,7 @@
         class PoprunsFooter extends HTMLElement {
             connectedCallback() {
                 injectStyles();
-                if (!this.hasChildNodes()) {
-                    this.innerHTML = generateFooterHTML();
-                }
+                populateCustomFooter(this);
             }
         }
         customElements.define('popruns-footer', PoprunsFooter);
