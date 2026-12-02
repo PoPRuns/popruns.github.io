@@ -5,7 +5,7 @@ function updateNavbarIfChanged(expectedOuterNavbarId) {
         const innerNavbarContainer = document.getElementById("popruns-navbar-container");
         if (innerNavbarTemplate === null || innerNavbarContainer === null)
             return;
-        outerNavbar.remove();
+        outerNavbar?.remove();
         innerNavbarContainer.appendChild(innerNavbarTemplate.content);
     }
 }

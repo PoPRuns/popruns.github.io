@@ -65,9 +65,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await Js.UpdateNavbarIfChanged("pop-2008-combo-generator-navbar");
         await Js.SetBackgroundImage("url('/static/images/pop_2008_map_bg.webp')");
         await Js.SetFavicon("https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752");
-		await base.OnInitializedAsync();
-	}
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Js.UpdateNavbarIfChanged("pop-2008-combo-generator-navbar");
+        await base.OnParametersSetAsync();
+    }
 }
