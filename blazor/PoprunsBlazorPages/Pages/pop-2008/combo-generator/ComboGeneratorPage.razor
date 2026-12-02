@@ -4,12 +4,16 @@
 
 <PageTitle>PoP 2008 Combo Generator</PageTitle>
 
-<popruns-navbar tagline="PoP 2008 Combo Generator">
-	<a href="/pop-2008/" class="nav-link" title="PoP 2008 Hub">
-		<i class="fa fa-arrow-left"></i>
-		<span class="nav-link-text">PoP 2008</span>
-	</a>
-</popruns-navbar>
+<template id="popruns-navbar-template">
+    <popruns-navbar tagline="PoP 2008 Combo Generator">
+	    <a href="/pop-2008/" class="nav-link" title="PoP 2008 Hub">
+		    <i class="fa fa-arrow-left"></i>
+		    <span class="nav-link-text">PoP 2008</span>
+	    </a>
+    </popruns-navbar>
+</template>
+
+<div id="popruns-navbar-container"></div>
 
 <div class="foreground-root">
 
@@ -61,9 +65,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await Js.UpdateNavbarIfChanged("pop-2008-combo-generator-navbar");
         await Js.SetBackgroundImage("url('/static/images/pop_2008_map_bg.webp')");
-		await Js.RemoveTempNavbar();
-		await Js.SetFavicon("https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752");
+        await Js.SetFavicon("https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752");
 		await base.OnInitializedAsync();
 	}
 }

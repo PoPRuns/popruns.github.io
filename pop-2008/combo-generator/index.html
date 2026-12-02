@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!--
+the point of this file is to have something to display while the Blazor page is loading
+but it's very important to repeat these initialisations again from the Blazor page
+    since if we navigate from one Blazor page directly to another, we will still be on the index.html file of the first one
+most notably, page title, favicon, background image, and navbar need to be set again, since those will change for each page (this is not an exhaustive list)
+-->
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoP 2008 Combo Generator</title>
+    <link id="favicon" rel="icon" type="image/png" href="https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752">
+    <link rel="stylesheet" href="/__blazor/wwwroot/PoprunsBlazorPages.styles.css">
+    <link rel="stylesheet" href="/static/theme.css">
+    <link rel="stylesheet" href="/static/components.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0d0d0d;
+            color: white;
+            background-image: url('/static/images/pop_2008_map_bg.webp');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+        }
+    </style>
+    <base href="/"/>
+</head>
+
+<body>
+    <script src="/static/js/navbar.js" defer></script>
+    <script src="/static/js/footer.js" defer></script>
+    <script src="/static/js/frameworkUtils.js"></script>
+    <popruns-navbar id="pop-2008-combo-generator-navbar" class="outer-popruns-navbar" tagline="PoP 2008 Combo Generator">
+        <a href="/pop-2008/" class="nav-link" title="PoP 2008 Hub">
+            <i class="fa fa-arrow-left"></i>
+            <span class="nav-link-text">PoP 2008</span>
+        </a>
+    </popruns-navbar>
+    <div id="app"></div>
+    <script src="/_framework/blazor.webassembly.js"></script>
+</body>
+
+</html>
