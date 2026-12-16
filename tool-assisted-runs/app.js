@@ -357,7 +357,11 @@ function filterRuns() {
 
     return tasArchiveData.runs.filter((run) => {
         // Game filter
-        if (state.game !== "all" && run.gameSlug !== state.game) {
+        if (state.game === "other") {
+            if (!["pop_special_edition", "pop_ha", "mini_prince"].includes(run.gameSlug)) {
+                return false;
+            }
+        } else if (state.game !== "all" && run.gameSlug !== state.game) {
             return false;
         }
 
