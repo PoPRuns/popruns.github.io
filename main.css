@@ -293,3 +293,160 @@ a:focus {
 		transform: scale(1, 1);
 	}
 }
+
+/* Additional games and community leaderboards */
+.game-directory {
+	box-sizing: border-box;
+	margin: 0 2em 1em;
+	background: var(--card-bg-subtle);
+	border: 1px solid var(--gold-border);
+	border-radius: 0.5em;
+}
+
+.game-directory:last-child {
+	margin-bottom: 2em;
+}
+
+.game-directory > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	padding: 0.9em 1.2em;
+	font-size: 1.15em;
+	line-height: 1.4;
+	text-align: left;
+	list-style: none;
+	cursor: pointer;
+	border-radius: 0.45em;
+}
+
+.game-directory > summary::-webkit-details-marker {
+	display: none;
+}
+
+.game-directory > summary::after {
+	content: "";
+	width: 0.5em;
+	height: 0.5em;
+	margin: 0 0.2em 0.25em 0;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(45deg);
+	flex: 0 0 auto;
+}
+
+.game-directory[open] > summary::after {
+	transform: rotate(225deg);
+	margin-bottom: -0.25em;
+}
+
+.game-directory > summary:hover {
+	color: var(--gold-bright);
+	background: var(--gold-bg-subtle);
+}
+
+.game-directory > summary:focus-visible {
+	outline: 2px solid var(--gold-bright);
+	outline-offset: -3px;
+}
+
+.game-directory[open] > summary {
+	border-bottom: 1px solid var(--gold-border);
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.game-directory-grid {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 1em;
+	list-style: none;
+	padding: 1em;
+	margin: 0;
+}
+
+.game-directory-card {
+	box-sizing: border-box;
+	flex: 0 0 calc((100% - 2em) / 3);
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	min-width: 0;
+	background: var(--card-bg);
+	border: 1px solid var(--gold-border);
+	border-radius: 0.5em;
+	overflow: hidden;
+}
+
+.game-directory-card h3 {
+	margin: 0;
+	padding: 1em;
+	font-size: 1em;
+	font-weight: normal;
+	line-height: 1.4;
+}
+
+.game-directory-links {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	background: #000;
+}
+
+.game-directory-links a {
+	flex: 1 1 auto;
+	padding: 0.75em 0.5em;
+	font-size: 0.85em;
+	color: var(--gold);
+	text-decoration: none;
+}
+
+.game-directory-links a:hover,
+.game-directory-links a:focus-visible {
+	color: var(--gold-bright);
+	background: rgb(25, 25, 25);
+}
+
+.game-directory-links a:focus-visible,
+.window-popout--four-links a:focus-visible {
+	outline: 2px solid var(--gold-bright);
+	outline-offset: -2px;
+}
+
+/* Reveal the existing popout when a keyboard user tabs into the TLC card. */
+.main-item:focus-within .window:has(.window-popout--four-links) {
+	z-index: 10;
+	height: calc(100% + 4em);
+	transform: translate(-50%, -40%) scale(1, 1);
+}
+
+@media only screen and (max-width: 1200px) {
+	.window-popout--four-links {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(2, 1fr);
+	}
+}
+
+@media only screen and (max-width: 900px) {
+	.game-directory {
+		margin-inline: 1em;
+	}
+
+	.game-directory-card {
+		flex-basis: calc((100% - 1em) / 2);
+	}
+
+	.main-item:focus-within .window:has(.window-popout--four-links) {
+		height: 100%;
+		transform: translate(-50%, -50%) scale(1, 1);
+	}
+}
+
+@media only screen and (max-width: 600px) {
+	.game-directory-card {
+		flex-basis: 100%;
+	}
+}
