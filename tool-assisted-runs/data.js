@@ -234,7 +234,7 @@ export const tasArchiveData = {
         "rtaIgt": "1:14:06",
         "isFastest": true,
         "notesUrl": "https://tasvideos.org/5212S",
-        "videoUrl": "https://www.youtube.com/watch?v=kPpEglJStmM",
+        "videoUrl": "https://www.youtube.com/watch?v=ToVI7DswuBs",
         "commentaryUrl": "https://www.youtube.com/watch?v=Jxve5s__By8"
     },
     {
@@ -306,7 +306,7 @@ export const tasArchiveData = {
         "rtaIgt": "0:05:09",
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M3523",
-        "videoUrl": "https://www.youtube.com/watch?v=TP7KhaSHats",
+        "videoUrl": "https://www.youtube.com/watch?v=_2lcVUqBsQ8",
         "commentaryUrl": null
     },
     {
@@ -378,7 +378,7 @@ export const tasArchiveData = {
         "rtaIgt": "1:31:24",
         "isFastest": false,
         "notesUrl": "https://tasvideos.org/6550S",
-        "videoUrl": "https://www.youtube.com/watch?v=H2Ufmg3bbjo",
+        "videoUrl": "https://www.youtube.com/watch?v=1v0iqd7my-8",
         "commentaryUrl": "https://www.youtube.com/watch?v=Qzj5uieiUgw"
     },
     {
@@ -432,7 +432,7 @@ export const tasArchiveData = {
         "rtaIgt": "0:12:10",
         "isFastest": false,
         "notesUrl": "https://toolassisted.run/runs/M4477",
-        "videoUrl": "https://www.youtube.com/watch?v=hlScbQsZ46w",
+        "videoUrl": "https://www.youtube.com/watch?v=HbK9biwWofQ",
         "commentaryUrl": "https://www.youtube.com/watch?v=dJOOWGUsRYI"
     },
     {
@@ -468,7 +468,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M4535",
-        "videoUrl": "https://www.youtube.com/watch?v=hmQz6MVNyfw",
+        "videoUrl": "https://www.youtube.com/watch?v=0mX9YQ1XqBg",
         "commentaryUrl": null
     },
     {
@@ -486,7 +486,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": false,
         "notesUrl": "https://toolassisted.run/runs/M4531",
-        "videoUrl": "https://www.youtube.com/watch?v=5ihYRMHbU5U",
+        "videoUrl": "https://www.youtube.com/watch?v=FO4QFFslQ8I",
         "commentaryUrl": "https://www.youtube.com/watch?v=bt4nFGf0Wxs"
     },
     {
@@ -522,7 +522,7 @@ export const tasArchiveData = {
         "rtaIgt": "0:13:32",
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M4638",
-        "videoUrl": "https://www.youtube.com/watch?v=bVoebAC-6GQ",
+        "videoUrl": "https://www.youtube.com/watch?v=bcptWH_2tcQ",
         "commentaryUrl": "https://www.youtube.com/watch?v=Ikz2azVfqyc"
     },
     {
@@ -558,7 +558,7 @@ export const tasArchiveData = {
         "rtaIgt": "2:22:41",
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M4591",
-        "videoUrl": "https://www.youtube.com/watch?v=OoPWX30wsGA",
+        "videoUrl": "https://www.youtube.com/watch?v=Ga54Iab3NxE",
         "commentaryUrl": "https://www.youtube.com/watch?v=MeJ-Le27JuM"
     },
     {
@@ -576,7 +576,7 @@ export const tasArchiveData = {
         "rtaIgt": "0:28:26",
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M4618",
-        "videoUrl": "https://www.youtube.com/watch?v=vrlG0V6Migg",
+        "videoUrl": "https://www.youtube.com/watch?v=Gmj8rFkf8do",
         "commentaryUrl": "https://www.youtube.com/watch?v=df-jXeRRQ1w"
     },
     {
@@ -594,7 +594,7 @@ export const tasArchiveData = {
         "rtaIgt": "0:12:13",
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M4651",
-        "videoUrl": "https://www.youtube.com/watch?v=dU3hOh2Rb8g",
+        "videoUrl": "https://www.youtube.com/watch?v=ngXSgvN6o3U",
         "commentaryUrl": null
     },
     {
@@ -630,7 +630,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M5063",
-        "videoUrl": "https://www.youtube.com/watch?v=o7ebf1xs564",
+        "videoUrl": "https://www.youtube.com/watch?v=3qg6pGZixLo",
         "commentaryUrl": null
     },
     {
@@ -648,7 +648,7 @@ export const tasArchiveData = {
         "rtaIgt": "0:11:59",
         "isFastest": false,
         "notesUrl": "https://toolassisted.run/runs/M5206",
-        "videoUrl": "https://www.youtube.com/watch?v=a9cFrIkpg58",
+        "videoUrl": "https://www.youtube.com/watch?v=I7G7stmn760",
         "commentaryUrl": null
     },
     {
@@ -666,7 +666,7 @@ export const tasArchiveData = {
         "rtaIgt": "1:26:56",
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M5300",
-        "videoUrl": "https://www.youtube.com/watch?v=wwdWlLrS8sM",
+        "videoUrl": "https://www.youtube.com/watch?v=WIpYU6eJGSE",
         "commentaryUrl": null
     },
     {
@@ -684,7 +684,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M5358",
-        "videoUrl": "https://www.youtube.com/watch?v=tijiavSRDjI",
+        "videoUrl": "https://www.youtube.com/watch?v=jjVBAiCgh9U",
         "commentaryUrl": "https://youtube.com/watch?v=dS-zpj31Ers"
     },
     {
@@ -702,7 +702,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M5744",
-        "videoUrl": "https://www.youtube.com/watch?v=UoMci7r0E40",
+        "videoUrl": "https://www.youtube.com/watch?v=_i4pTCkzFJ4",
         "commentaryUrl": null
     },
     {
@@ -720,7 +720,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M5799",
-        "videoUrl": "https://www.youtube.com/watch?v=LjzxE7icN8c",
+        "videoUrl": "https://www.youtube.com/watch?v=bwIJqe5Z3nw",
         "commentaryUrl": null
     },
     {
@@ -738,7 +738,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M6417",
-        "videoUrl": "https://www.youtube.com/watch?v=O_8Rsz5BaCQ",
+        "videoUrl": "https://www.youtube.com/watch?v=YjuX25tmfgY",
         "commentaryUrl": null
     },
     {
@@ -756,7 +756,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M6387",
-        "videoUrl": "https://www.youtube.com/watch?v=oA2IdxjVgtA",
+        "videoUrl": "https://www.youtube.com/watch?v=O4h0dsHnCMo",
         "commentaryUrl": null
     },
     {
@@ -774,7 +774,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M6373",
-        "videoUrl": "https://www.youtube.com/watch?v=ChOYKUHTP5c",
+        "videoUrl": "https://www.youtube.com/watch?v=1uqUkQHnE4E",
         "commentaryUrl": null
     },
     {
@@ -792,7 +792,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M6396",
-        "videoUrl": "https://www.youtube.com/watch?v=1UXjysIMa3k",
+        "videoUrl": "https://www.youtube.com/watch?v=Y01-ClamQJo",
         "commentaryUrl": null
     },
     {
@@ -810,7 +810,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M6986",
-        "videoUrl": "https://www.youtube.com/watch?v=t6rP0vbR33k",
+        "videoUrl": "https://www.youtube.com/watch?v=QraeCWf1cjw",
         "commentaryUrl": "https://youtube.com/watch?v=klUmBuYTLmE"
     },
     {
@@ -828,7 +828,7 @@ export const tasArchiveData = {
         "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M7102",
-        "videoUrl": "https://www.youtube.com/watch?v=8ROWk3l4FdI",
+        "videoUrl": "https://www.youtube.com/watch?v=UjJJoGXTWVg",
         "commentaryUrl": "https://www.youtube.com/watch?v=lmZc2gAqDMA"
     },
     {
