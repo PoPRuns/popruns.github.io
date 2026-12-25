@@ -30,54 +30,124 @@ html {
 
 #save-location-container {
 	position: relative;
+	margin: 0 auto 1rem;
+	width: min(38rem, calc(100% - 2rem));
 }
 
 #save-location {
-	background-color: #80808080;
-	border: none;
-	border-radius: 3px;
-	color: #fff;
-	display: block;
+	background: var(--card-bg);
+	border: 1px solid var(--gold-border);
+	border-radius: 8px;
+	box-sizing: border-box;
+	color: var(--text-main);
 	font-family: monospace;
-	font-size: .75rem;
-	margin: .4rem auto .6rem;
-	padding: .16rem .5rem .25rem;
+	font-size: .8rem;
+	margin: 0;
+	min-width: 0;
+	padding: .7rem 1rem;
 	text-align: center;
-	min-width: min(40em, 90%);
+	text-overflow: ellipsis;
+	transition: border-color .2s ease, box-shadow .2s ease;
+	width: 100%;
+}
+
+/* Paths that copy when clicked */
+#save-location[onclick] {
+	background: var(--card-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fcd078' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3'/%3E%3C/svg%3E") no-repeat right .8rem center / 1rem;
+	cursor: pointer;
+	padding: .7rem 2.6rem;
+}
+
+#save-location[onclick]:hover, #save-location[onclick]:focus-visible {
+	border-color: var(--gold-border-bright);
+	box-shadow: 0 0 12px var(--gold-glow-dim);
+	outline: none;
 }
 
 #save-location-tooltip, #save-location-tooltip-click {
-	visibility: hidden;
-	position: absolute;
-	background-color: #5b00ab;
-	color: white;
+	background-color: var(--bg-dark);
+	border: 1px solid var(--gold-border-bright);
+	border-radius: 6px;
+	bottom: calc(100% + 8px);
+	box-sizing: border-box;
+	color: var(--gold);
 	font-family: sans-serif;
-	border-radius: 10px;
-	padding: 5px 0;
-	width: 150px;
-	bottom: 115%;
+	font-size: .85rem;
 	left: 50%;
 	margin-left: -75px;
+	padding: .15rem 0;
+	pointer-events: none;
+	position: absolute;
 	transition: all .3s ease;
+	visibility: hidden;
+	width: 150px;
 }
 
 #save-location-tooltip::after, #save-location-tooltip-click::after {
+	border: 5px solid;
+	border-color: var(--gold-bright) transparent transparent transparent;
 	content: "";
-	position: absolute;
-	top: 100%;
 	left: 50%;
 	margin-left: -5px;
-	border-width: 5px;
-	border-style: solid;
-	border-color: #5b00ab transparent transparent transparent;
+	position: absolute;
+	top: 100%;
 }
 
 #save-location-container:hover #save-location-tooltip {
 	visibility: visible;
 }
 
-#choose-save {
-	width: 170px;
+#choose-save-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .75rem;
+	justify-content: center;
+}
+
+#choose-save-buttons button {
+	align-items: center;
+	background: var(--gold-bg-subtle);
+	border: 1px solid var(--gold-border-bright);
+	border-radius: 8px;
+	color: var(--gold);
+	cursor: pointer;
+	display: inline-flex;
+	font-family: sans-serif;
+	font-size: .95rem;
+	gap: .55rem;
+	justify-content: center;
+	padding: .6rem 1.1rem;
+	transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease;
+	white-space: nowrap;
+	width: 16rem;
+}
+
+#choose-save-buttons button:hover, #choose-save-buttons button:focus-visible {
+	background-color: var(--gold-bg-active);
+	border-color: var(--gold-bright);
+	box-shadow: 0 0 14px var(--gold-glow-dim);
+	color: #fff;
+	outline: none;
+}
+
+#choose-save-buttons svg {
+	fill: none;
+	flex: none;
+	height: 1.15rem;
+	stroke: var(--gold-bright);
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+	width: 1.15rem;
+}
+
+#save-error {
+	color: #ff8a8a;
+	font-family: sans-serif;
+	font-size: .9rem;
+}
+
+#save-error:not(:empty) {
+	margin-top: .6rem;
 }
 
 #tab-buttons-container {
@@ -123,12 +193,56 @@ html {
 }
 
 .section-list-item {
-	display: flex;
-	align-items: center;
-	gap: 5px;
+	display: grid;
+	grid-template-columns: 1.6em auto;
 	padding: 0.25rem;
 }
 
+.item-name img {
+	margin-left: 5px;
+	vertical-align: middle;
+}
+
 .item-description {
-	color: white;
+	color: #d3dae0;
+	grid-column: 2;
+}
+
+@media (min-width: 881px) {
+	/* Name, mark, description, with the marks running down the center of the page */
+	.section-data-described {
+		width: 100%;
+	}
+
+	.section-data-described .section-list-item {
+		column-gap: .75rem;
+		grid-template-columns: minmax(0, 1fr) 1.6em minmax(0, 1fr);
+		padding: .25rem 1rem;
+	}
+
+	.section-data-described .item-mark {
+		grid-column: 2;
+		grid-row: 1;
+		text-align: center;
+	}
+
+	.section-data-described .item-name {
+		grid-column: 1;
+		grid-row: 1;
+		text-align: right;
+	}
+
+	.section-data-described .item-description {
+		grid-column: 3;
+	}
+}
+
+@media (max-width: 880px) {
+	.section-data {
+		max-width: calc(100% - 2rem);
+	}
+
+	.item-description {
+		font-size: .9em;
+	}
 }

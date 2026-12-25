@@ -18,9 +18,12 @@ function processJson(jsonObj) {
     const questInfoList = gameManagerFrames.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.QuestSaveDataFrame").m_Data;
     const lootInfoList = gameManagerFrames.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.LootRecorder+LootSaveDataFrame").m_data.m_data;
 
+    const worldItemCounters = gameManagerFrames.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.GameStatsRecorder+GameStatsDataFrame")?.m_worldItemCounters ?? [];
+
     const challengeSaveData = gameManagerFrames.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.ChallengeManagerSaveDataFrame")
-    const divineTrialList = challengeSaveData.m_archstoneGUID;
-    const divineTrialSaveData = challengeSaveData.m_archstoneSaveData;
+    // Saves from before the Divine Trials update don't have these
+    const divineTrialList = challengeSaveData?.m_archstoneGUID ?? [];
+    const divineTrialSaveData = challengeSaveData?.m_archstoneSaveData ?? [];
 
     const entityManager = sceneList.find(obj => obj.m_sceneName === "EntitiesManager");
     const progressionData = entityManager.m_entities[0].m_frames[0].m_dataList.find(obj => obj && obj["@type"] === "Alkawa.Gameplay.PlayerProgressionSubComponent+PlayerProgressionSaveData")?.m_progression;
@@ -91,13 +94,50 @@ function processJson(jsonObj) {
         return (questDone && !doesLootExist);
     }
 
-    function checkEnemyLootPicked(item) {
-        const [sceneGUID, objectGUID, itemType] = item.split("_");
-        const objectObj = getObjectFromGUID(`S${sceneGUID}_O${objectGUID}`);
+    function checkWaveCleared(item) {
+        const objectObj = getObjectFromGUID(item);
         const subComponentObj = ((objectObj?.m_frames ?? [null])[0]?.m_dataList ?? []).find(obj => obj && obj["@type"] === "Alkawa.Gameplay.GameplayElementActionSubComponent+GameplayElementActionSaveData");
         const waveCleared = (subComponentObj?.m_data ?? []).find(obj => obj["@type"] === "Alkawa.Gameplay.GameplayElementActionLogic_WaveSpawner+WaveSpawnerActionSaveData")?.m_IsWaveCleared;
-        const doesLootExist = lootInfoList.find(obj => obj.m_objectGUID.toString() === objectGUID && obj.m_type === itemType);
-        return (subComponentObj !== undefined && waveCleared && !doesLootExist);
+        return waveCleared === true;
+    }
+
+    function checkEnemyLootPicked(item) {
+        const [sceneGUID, objectGUID, itemType] = item.split("_");
+        // Older saves don't record which enemy dropped the loot, so there it counts as picked up once the enemy is beaten
+        const doesLootExist = lootInfoList.find(obj => obj.m_objectGUID?.toString() === objectGUID && obj.m_type === itemType);
+        return (checkWaveCleared(`S${sceneGUID}_O${objectGUID}`) && !doesLootExist);
+    }
+
+    function checkIngotPicked(ingot) {
+        if (ingot.startsWith("IE_")) {
+            return checkIEPickedFromScene(ingot.slice(3));
+        }
+        else if (ingot.startsWith("Prophecy_")) {
+            return checkProphecyLootPicked(ingot.slice(9));
+        }
+        else if (ingot.startsWith("Quest_")) {
+            return checkQuestCompletion(ingot.slice(6));
+        }
+        else if (ingot.startsWith("Area_")) {
+            // For an area's only ingot, the game's own count of ingots found there is enough
+            const areaItems = worldItemCounters.find(obj => obj.key.toString() === ingot.slice(5))?.value ?? [];
+            return areaItems.some(obj => obj.key === "Damascus" && obj.value > 0);
+        }
+        return checkChestPickedFromScene(ingot, "DamascusOre");
+    }
+
+    function checkLostWarriorXerxesPicked(item, otherSceneGUIDs) {
+        // Lost Warriors drop a dog tag and a Xerxes, which stay in the loot list until they are picked up
+        const [warrior, sceneGUID] = item.split("_");
+        const dogTag = `QuestItem_DogTagLostWarrior_${warrior}`;
+        const isDefeated = inventoryList.includes(dogTag) || lootInfoList.some(obj => obj.m_type === dogTag);
+        const doesLootExist = lootInfoList.some(obj => {
+            const lootSceneGUID = obj.m_sceneGUID.toString();
+            // Ardashir's scene isn't known, so any Xerxes outside the other warriors' scenes counts as his
+            const isSameScene = sceneGUID ? lootSceneGUID === sceneGUID : !otherSceneGUIDs.includes(lootSceneGUID);
+            return obj.m_type === "CollectorToken" && isSameScene;
+        });
+        return isDefeated && !doesLootExist;
     }
 
     updateSectionData("Base - 100%", "Main Quests", (15 / 4), (quest, _) => {
@@ -171,7 +211,7 @@ function processJson(jsonObj) {
     });
 
     updateSectionData("Divine Trials - 4%", "Trials", (7 / 44), (trial, _) => {
-        return divineTrialSaveData[divineTrialList.indexOf(trial)].m_challengeState === "Done";
+        return divineTrialSaveData[divineTrialList.indexOf(trial)]?.m_challengeState === "Done";
     });
 
     updateSectionData("Divine Trials - 4%", "Quest", (1 / 2), (quest, _) => {
@@ -202,14 +242,28 @@ function processJson(jsonObj) {
         return inventoryList.includes(book);
     });
 
-    updateSectionData("Essentials %", "Bosses", 0, (quest, _) => {
-        const questInfo = questInfoList.find(obj => obj.m_GUID === quest);
-        const questState = questInfo?.m_questElementsFlatList.find(obj => obj["@type"] === "Alkawa.Gameplay.QuestSaveData")?.m_currentState;
-        return (questState === "Ended");
+    updateSectionData("Essentials %", "Bosses", 0, (boss, _) => {
+        // Bosses are quest GUIDs, or S<scene>_O<object> for fights that only leave a cleared wave spawner
+        return boss.startsWith("S") ? checkWaveCleared(boss) : checkQuestCompletion(boss);
     });
 
     updateSectionData("Essentials %", "Azure Damascus Ingots", 0, (ingot, _) => {
-        return checkIEPickedFromScene(ingot.slice(3));
+        return checkIngotPicked(ingot);
+    });
+
+    const lostWarriorSceneGUIDs = ["1854905455", "658942742", "-2040713666", "-1349041271", "-187425267", "782466991", "-1398008499", "-1711933286"];
+    updateSectionData("Essentials %", "Xerxes", 0, (xerxes, _) => {
+        if (xerxes.startsWith("LostWarrior_")) {
+            return checkLostWarriorXerxesPicked(xerxes.slice(12), lostWarriorSceneGUIDs);
+        }
+        else if (xerxes.startsWith("Quest_")) {
+            return checkQuestCompletion(xerxes.slice(6));
+        }
+        else if (xerxes.startsWith("Shop_")) {
+            // Shops keep their stock in the same way as chests
+            return checkChestPickedFromScene(xerxes.slice(5), "CollectorToken");
+        }
+        return checkIEPickedFromScene(xerxes.slice(3));
     });
 
     updateSectionData("No %", "Main Quests", 0, (quest, _) => {
@@ -227,60 +281,53 @@ function processJson(jsonObj) {
     analyzer.render("Base - 100%");
 }
 
-function handleChangeSaveFile(e) {
-    const files = e.target.files;
-    var lastSavedFolderFile = null;
-    var popSaveGameFile = null;
+async function loadSaveFile(file) {
+    // The save is gzipped JSON after a 1074 byte header
+    const saveStream = file.slice(1074).stream().pipeThrough(new DecompressionStream("gzip"));
+    const text = await new Response(saveStream).text();
+    const jsonObj = JSON.parse(text.substring(text.indexOf('{"m_list')).replaceAll("Infinity", "null"));
+    console.info("Decoded JSON:", jsonObj);
+    processJson(jsonObj);
+}
 
-    Array.from(files).forEach(file => {
-        if (file.name === "lastSavedFolder.txt") {
-            lastSavedFolderFile = file;
-        }
-    });
+async function findLastSave(files) {
+    const lastSavedFolderFile = files.find(file => file.name === "lastSavedFolder.txt");
+    if (!lastSavedFolderFile) {
+        throw new Error("lastSavedFolder.txt not found in the selected folder.");
+    }
+    const saveFilePartial = `Save_${(await lastSavedFolderFile.text()).trim()}/PopSaveGameSlot`;
+    const saveFile = files.find(file => file.webkitRelativePath.includes(saveFilePartial));
+    if (!saveFile) {
+        throw new Error(`${saveFilePartial} not found in the selected folder.`);
+    }
+    return saveFile;
+}
 
-    if (lastSavedFolderFile) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const saveFilePartial = `Save_${e.target.result.trim()}/PopSaveGameSlot`;
-            Array.from(files).forEach(file => {
-                if (file.webkitRelativePath.includes(saveFilePartial)) {
-                    popSaveGameFile = file;
-                }
-            });
-            if (popSaveGameFile) {
-                const saveFileReader = new FileReader();
-                saveFileReader.onload = function (event) {
-                    const data = event.target.result;
-                    if (data.byteLength <= 1074) {
-                        console.error("File is too short to delete specified bytes.");
-                        return;
-                    }
-                    const newData = new Blob([data.slice(1074)], { type: 'application/gzip' });
-                    const ds = new DecompressionStream("gzip");
-                    const decompressedStream = newData.stream().pipeThrough(ds);
+async function handleSelection(input, getSaveFile) {
+    const files = Array.from(input.files);
+    // Lets the same save be chosen again after it changes
+    input.value = "";
+    if (!files.length) return;
 
-                    (async function () {
-                        try {
-                            const text = await new Response(decompressedStream).text();
-                            const jsonObj = JSON.parse(text.substring(text.indexOf('{"m_list')).replaceAll("Infinity", "null"));
-                            console.info("Decoded JSON:", jsonObj);
-                            processJson(jsonObj);
-                        } catch (error) {
-                            console.error("Error reading file stream:", error);
-                        }
-                    })();
-                };
-                saveFileReader.readAsArrayBuffer(popSaveGameFile);
-            }
-            else {
-                console.error(`${saveFilePartial} not found in the selected folder.`);
-            }
-        };
-        reader.readAsText(lastSavedFolderFile);
-    } else {
-        console.error("lastSavedFolder.txt not found in the selected folder.");
+    const errorDiv = document.getElementById("save-error");
+    errorDiv.innerText = "";
+    let saveFile;
+    try {
+        saveFile = await getSaveFile(files);
+    } catch (error) {
+        console.error(error);
+        errorDiv.innerText = error.message;
+        return;
+    }
+    try {
+        await loadSaveFile(saveFile);
+    } catch (error) {
+        console.error("Error reading save file:", error);
+        errorDiv.innerText = `Couldn't read ${saveFile.name}. Choose a PopSaveGameSlot .AlkSave file.`;
     }
 }
-window.handleChangeSaveFile = handleChangeSaveFile;
+
+window.handleChangeSaveFolder = e => handleSelection(e.target, findLastSave);
+window.handleChangeSaveFile = e => handleSelection(e.target, files => files[0]);
 
 analyzer.render("Base - 100%");

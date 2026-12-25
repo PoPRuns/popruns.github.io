@@ -21,9 +21,12 @@
             <div id="save-location-container">
                 <input id="save-location" value="<path-to-game>\userdata\saves" readonly="readonly">
             </div>
-            <button id="choose-save" onclick="openFolderDialog()">
-                Choose save file
-            </button>
+            <div id="choose-save-buttons">
+                <button id="choose-save" onclick="openFolderDialog()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg>
+                    Choose Save File
+                </button>
+            </div>
             <input type="file" id="folderInput" accept=".sav" style="display:none;" onchange="handleChangeSaveFile(event)">
         </div>
         <div id="tab-buttons-container"></div>

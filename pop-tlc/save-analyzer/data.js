@@ -889,287 +889,287 @@ const initialData = [
                     "LoreItem_01_FirstClayTablet": {
                         "displayName": "Clay Tablet",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, Night Temple, lower left of the Wak-Wak Tree"
                     },
                     "LoreItem_39_SecondClayTablet": {
-                        "displayName": "Clay Cylinder",
+                        "displayName": "Message Written with Trembling Hand",
                         "isUnlocked": false,
-                        "description": "Pit of Eternal Sands"
+                        "description": "Old Royal Road, tunnel at the far left"
                     },
                     "LoreItem_05_PrisonerCarvedStatue": {
                         "displayName": "Crudely Carved Statue",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, upper right of the elevator shaft Wak-Wak Tree"
                     },
                     "LoreItem_06_StatuetteOfVayu": {
                         "displayName": "Statuette of God Vayu",
                         "isUnlocked": false,
-                        "description": "Tower of Silence"
+                        "description": "Tower of Silence, directly below Kaheva"
                     },
                     "LoreItem_07_GildedBracelet": {
                         "displayName": "Gilded Bracelet",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, day plaza, ledge on the far right"
                     },
                     "LoreItem_09_ChildToy": {
                         "displayName": "Child's Toy",
                         "isUnlocked": false,
-                        "description": "The Depths"
+                        "description": "The Depths, just left of the old woman (“Motherly Love” quest)"
                     },
                     "LoreItem_10_TarnishedCoin": {
                         "displayName": "Tarnished Coin",
                         "isUnlocked": false,
-                        "description": "Sunken Harbor"
+                        "description": "Sunken Harbor, below the tall shaft, tunnel on the left"
                     },
                     "LoreItem_11_Diadem": {
                         "displayName": "Tiara",
                         "isUnlocked": false,
-                        "description": "The Depths"
+                        "description": "The Depths, Catacombs, right side of the dark lower room"
                     },
                     "LoreItem_12_StatuetteOfQueenAtossa": {
                         "displayName": "The Commoner and The King",
                         "isUnlocked": false,
-                        "description": "Tower of Silence"
+                        "description": "Tower of Silence, small room above the upper Wak-Wak Tree"
                     },
                     "LoreItem_13_PersianTale": {
                         "displayName": "Persian Children's Playtime Verse",
                         "isUnlocked": false,
-                        "description": "The Depths"
+                        "description": "The Depths, center of the funnel-shaped room"
                     },
                     "LoreItem_14_ProclamationTreaty": {
                         "displayName": "Proclamation Treaty",
                         "isUnlocked": false,
-                        "description": "Sunken Harbor"
+                        "description": "Sunken Harbor, tall shaft, cut down the hanging skeleton"
                     },
                     "LoreItem_15_SacredObject": {
                         "displayName": "Sacred Object",
                         "isUnlocked": false,
-                        "description": "Tower of Silence"
+                        "description": "Tower of Silence, outside, above the right Simurgh wing"
                     },
                     "LoreItem_17_ArtisanToolCarpetWeavers": {
                         "displayName": "Artisan Tools - Carpet Weavers",
                         "isUnlocked": false,
-                        "description": "Lower City"
+                        "description": "Lower City, trapdoor below the Sacred Archives entrance"
                     },
                     "LoreItem_18_ArchitecturalDrawings": {
                         "displayName": "Architectural Drawings",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, main hall, under the trapdoor at the bottom"
                     },
                     "LoreItem_19_RustedHook": {
                         "displayName": "Rusted Hook",
                         "isUnlocked": false,
-                        "description": "Sunken Harbor"
+                        "description": "Sunken Harbor, docks near Raging Sea, break the wood pile"
                     },
                     "LoreItem_21_Mirror": {
                         "displayName": "Mirror",
                         "isUnlocked": false,
-                        "description": "The Depths"
+                        "description": "The Depths, bottom of the drop from Lower City"
                     },
                     "LoreItem_24_ErlikTusk": {
                         "displayName": "Tusk of Erlik",
                         "isUnlocked": false,
-                        "description": "Hyrcanian Forest"
+                        "description": "Hyrcanian Forest, small room below the central Wak-Wak Tree"
                     },
                     "LoreItem_25_AzdhahaTooth": {
                         "displayName": "Enormous Tooth of Azhdaha",
                         "isUnlocked": false,
-                        "description": "Pit of Eternal Sands"
+                        "description": "Pit of Eternal Sands, ruins, below the Wak-Wak Tree"
                     },
                     "LoreItem_26_PrisonerChains": {
                         "displayName": "Broken Chains",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, prison, break the skull pile on the left"
                     },
                     "LoreItem_28_AstronomicalMeschanism": {
                         "displayName": "Astronomical Mechanism",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, complete “The Architect” quest"
                     },
                     "LoreItem_29_GeometricalFormulaCreator": {
                         "displayName": "Mathematical Formula Calculator",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, complete “The Architect” quest"
                     },
                     "LoreItem_30_RoyalDecree": {
                         "displayName": "Official Scroll: Royal Decree",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, complete “The Architect” quest"
                     },
                     "LoreItem_32_TheCombOfAPrincess": {
                         "displayName": "The Comb of a Princess",
                         "isUnlocked": false,
-                        "description": "Raging Sea"
+                        "description": "Raging Sea, inside the ship, below the second Wak-Wak Tree"
                     },
                     "LoreItem_34_MemoryFragment": {
                         "displayName": "Memory Fragment - Aura of Loss",
                         "isUnlocked": false,
-                        "description": "Tower of Silence"
+                        "description": "Tower of Silence, passage below the upper Wak-Wak Tree"
                     },
                     "LoreItem_35_CursedObject": {
                         "displayName": "Cursed Object",
                         "isUnlocked": false,
-                        "description": "Soma Tree"
+                        "description": "Soma Tree, palace rooftop, up high on the right"
                     },
                     "LoreItem_36_ObjectFoundinAzhdahaLair": {
                         "displayName": "Object Found in Azhdaha's Lair",
                         "isUnlocked": false,
-                        "description": "Pit of Eternal Sands"
+                        "description": "Pit of Eternal Sands, below the Wak-Wak Tree near Azhdaha"
                     },
                     "LoreItem_37_DroppedLocket": {
                         "displayName": "Dropped Locket",
                         "isUnlocked": false,
-                        "description": "The Depths"
+                        "description": "The Depths, bottom of the room below the old woman"
                     },
                     "LoreItem_38_NoteBeneathBatteredTalisman": {
                         "displayName": "Note Pinned to a Battered Talisman",
                         "isUnlocked": false,
-                        "description": "Hidden Village"
+                        "description": "Hidden Village, lighthouse, just below Fariba"
                     },
                     "LoreItem_04_ArchiveScroll": {
-                        "displayName": "Message Written with Trembling Hand",
+                        "displayName": "Clay Cylinder",
                         "isUnlocked": false,
-                        "description": "Old Royal Road"
+                        "description": "Pit of Eternal Sands, top right of the first big cave"
                     },
                     "LoreItem_40_FoundOnRadjen": {
                         "displayName": "The Lion and The Viper",
                         "isUnlocked": false,
-                        "description": "Lower City"
+                        "description": "Lower City, Radjen's lair, break the pile on the far right"
                     },
                     "LoreItem_42_Placeholder_01": {
                         "displayName": "Note Pinned to a Rock Shaped Like an Eye",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, left side of the domed room at the center"
                     },
                     "LoreItem_43_Placeholder_02": {
                         "displayName": "Ardashir's Mission Orders",
                         "isUnlocked": false,
-                        "description": "Lower City"
+                        "description": "Defeat all the Lost Warriors"
                     },
                     "LoreItem_44_ScrollBlessedByTheSymorgh": {
                         "displayName": "Scroll - Blessed by the Simurgh",
                         "isUnlocked": false,
-                        "description": "Hidden Village"
+                        "description": "Hidden Village, break the pots near the entrance"
                     },
                     "LoreItem_45_NurseryRhymeOnAToy": {
                         "displayName": "Nursery Rhyme on a Toy",
                         "isUnlocked": false,
-                        "description": "The Depths"
+                        "description": "The Depths, far left past Undead Erlik, break the helmets"
                     },
                     "LoreItem_46_LastDayAtWork": {
                         "displayName": "LAST DAY AT WORK",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, bottom left corner of the far left library"
                     },
                     "LoreItem_47_Missive_01": {
                         "displayName": "MISSIVE 1",
                         "isUnlocked": false,
-                        "description": "Lower City"
+                        "description": "Lower City, by the Wak-Wak Tree near Sacred Archives"
                     },
                     "LoreItem_48_Missive_02": {
                         "displayName": "MISSIVE 2",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, right of Fariba, off the elevator shaft"
                     },
                     "LoreItem_49_Missive_03": {
                         "displayName": "MISSIVE 3",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, by the Wak-Wak Tree near the jailer fight"
                     },
                     "LoreItem_50_Missive_04": {
                         "displayName": "MISSIVE 4",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, prison, middle one of the three locked doors"
                     },
                     "LoreItem_51_LetterfromtheKingDariustoCaptainIrisKaloxilos": {
                         "displayName": "Letter from the King Darius to Captain Iris Kaloxilos",
                         "isUnlocked": false,
-                        "description": "Raging Sea"
+                        "description": "Raging Sea, outside, upper left of the last Wak-Wak Tree"
                     },
                     "LoreItem_52_PiratesSeaShanty": {
                         "displayName": "Pirate Sea Shanty",
                         "isUnlocked": false,
-                        "description": "Sunken Harbor"
+                        "description": "Sunken Harbor, “Treasure of the Seven Seas” giver's cabin"
                     },
                     "LoreItem_53_TheCrowningofaDivineKing": {
                         "displayName": "The Crowning of a Divine King",
                         "isUnlocked": false,
-                        "description": "Soma Tree"
+                        "description": "Soma Tree, behind the gate on the way to Lower City"
                     },
                     "LoreItem_54_TheEmbraceofAthra": {
                         "displayName": "The Embrace of Athra",
                         "isUnlocked": false,
-                        "description": "Hyrcanian Forest"
+                        "description": "Hyrcanian Forest, shaman fight room, bottom right"
                     },
                     "LoreItem_55_TheFallofTheHyrcanianTribe": {
                         "displayName": "THE FALL OF THE HYRCANIAN TRIBE",
                         "isUnlocked": false,
-                        "description": "Soma Tree"
+                        "description": "Soma Tree, hidden room in the roots, above Sunken Harbor"
                     },
                     "LoreItem_56_TheFrozenTomb": {
                         "displayName": "The Frozen Tomb",
                         "isUnlocked": false,
-                        "description": "Tower of Silence"
+                        "description": "Tower of Silence, next to the frozen Simurgh head"
                     },
                     "LoreItem_57_TheHunterAndTheManEater": {
                         "displayName": "The Hunter and the Man-Eater",
                         "isUnlocked": false,
-                        "description": "Lower City"
+                        "description": "Lower City, by the Wak-Wak Tree near Hyrcanian Forest"
                     },
                     "LoreItem_58_TheLegendofTheSnakeTheBirdandTheSands": {
                         "displayName": "The Legend of the Snake, The Bird, and The Sands",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, below Hanging Gardens, break the woodpile"
                     },
                     "LoreItem_59_01BotanyLogsOfCyrusAfshin": {
                         "displayName": "Botany Logs of Cyrus LOG 1",
                         "isUnlocked": false,
-                        "description": "Soma Tree"
+                        "description": "Soma Tree, hidden room above the upper right Wak-Wak Tree"
                     },
                     "LoreItem_61_03BotanyLogsOfCyrusAfshin": {
                         "displayName": "Botany Logs of Cyrus LOG 2",
                         "isUnlocked": false,
-                        "description": "Hyrcanian Forest"
+                        "description": "Hyrcanian Forest, far right, next to the Rosy outfit chest"
                     },
                     "LoreItem_62_TheThirdSon": {
                         "displayName": "The Third Son",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, complete “The Impossible Climb” quest"
                     },
                     "LoreItem_64_01AlchemistDiary": {
                         "displayName": "Alchemist Diary Entry 1",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, center of the far left library"
                     },
                     "LoreItem_66_03AlchemistDiary": {
                         "displayName": "Alchemist Diary Entry 2",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, far right hall, break the tablets on the left ledge"
                     },
                     "LoreItem_67_04AlchemistDiary": {
                         "displayName": "Alchemist Diary Entry 3",
                         "isUnlocked": false,
-                        "description": "Sacred Archives"
+                        "description": "Sacred Archives, far right hall, next to Entry 2"
                     },
                     "LoreItem_70_TheArchitectAndTheKing": {
                         "displayName": "The Architect and the King",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, complete “The Architect” quest"
                     },
                     "LoreItem_71_ThePathOfTheHero": {
                         "displayName": "The Path of the Hero",
                         "isUnlocked": false,
-                        "description": "Lower City"
+                        "description": "Haven, complete all of Artaban's challenges"
                     },
                     "LoreItem_75_LegendFromThePit": {
                         "displayName": "Legend from the Pit",
                         "isUnlocked": false,
-                        "description": "Pit of Eternal Sands"
+                        "description": "Pit of Eternal Sands, left of the Wak-Wak Tree near Fariba"
                     },
                     "LoreItem_76_MastersInstructions": {
                         "displayName": "Instructions from our Master",
                         "isUnlocked": false,
-                        "description": "Upper City"
+                        "description": "Upper City, Varham's arena, after the fight"
                     }
                 }
             },
@@ -1447,6 +1447,17 @@ const initialData = [
                 completedPercent: 0,
                 description: "Bosses don't directly give % but collectibes/quests that give % are locked behind them.",
                 data: {
+                    // No flag of its own: counted when the quest it belongs to, Persia Under Attack, ends
+                    "e36c64cd5a982ce4b8571f8190c1ad43": {
+                        displayName: "Uvishka",
+                        isUnlocked: false,
+                        description: ""
+                    },
+                    // Wave spawner in the last room of Thomyris Palace (KIN_THO_03)
+                    "S-1519950908_O40825162": {
+                        displayName: "Sword Master",
+                        isUnlocked: false,
+                    },
                     "672a554f605e0d24a99038a79f6bf022": {
                         displayName: "Undead Prisoner",
                         isUnlocked: false,
@@ -1578,7 +1589,339 @@ const initialData = [
                         displayName: "Lower City",
                         isUnlocked: false,
                         description: "Chakram platforming challenge on way back from Forest",
+                    },
+                    "S1289420868_O438471405": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Chest below the first room after Old Royal Road, through the grate"
+                    },
+                    "Prophecy__Fresco_DamascusOre__25": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Collect 25 sand jars for the “Prophecy of Mount Qaf” quest"
+                    },
+                    "IE_S6196380_O-1122452237": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Elevator shaft below the Haven, behind the breakable wall on the right",
+                    },
+                    "S752091475_O-599327687": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Moving stairs room, through the grate on the upper right"
+                    },
+                    "S1170161991_O-1020369158": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Chest after the fight room, far left of the map"
+                    },
+                    "S-40235048_O-112876369": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Chest past the spinning spikes, in the upper left of the room"
+                    },
+                    "S-1023834600_O2095780249": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Chest over the toxic waste and up the walls, on the way to Lower City",
+                    },
+                    "S-1946282254_O559433417": {
+                        displayName: "Soma Tree",
+                        isUnlocked: false,
+                        description: "Architect puzzle chest (three statues)"
+                    },
+                    "IE_S1076086488_O329966882": {
+                        displayName: "Soma Tree",
+                        isUnlocked: false,
+                        description: "Drop between the thorny walls, upper right of the Soma Tree",
+                    },
+                    "IE_S102867458_O1228817114": {
+                        displayName: "Hidden Village",
+                        isUnlocked: false,
+                        description: "Drop through the floor and break the secret wall on the left"
+                    },
+                    "S-1621858000_O1256526035": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Ruins, bring an explosive to the glowing wall"
+                    },
+                    "S-1563876592_O1290570118": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "City at the center, above the crystals in the top left"
+                    },
+                    "S-1830746081_O-1385252770": {
+                        displayName: "Sunken Harbor",
+                        isUnlocked: false,
+                        description: "Chest behind the breakable wall above the spiked ceiling"
+                    },
+                    "S229254108_O1634863379": {
+                        displayName: "Raging Sea",
+                        isUnlocked: false,
+                        description: "Chest below deck on the ship"
+                    },
+                    "Area_76905722": {
+                        displayName: "Tower of Silence",
+                        isUnlocked: false,
+                        description: "Mimic Chest"
+                    },
+                    "S-140054253_O1514593962": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Chest below the plaza, through the two grates"
+                    },
+                    "S-1376011333_O-665115785": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Hanging Gardens platforming challenge"
+                    },
+                    "Quest_2724b2ce3a2da4d4f88a046c1d73061b": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Complete “The Impossible Climb” quest"
                     }
+                }
+            },
+            {
+                title: "Xerxes",
+                completedPercent: 0,
+                description: "Xerxes don't directly give % but items and upgrades that give % are locked behind them.",
+                data: {
+                    "Shop_S-194185274_O2102073558": {
+                        displayName: "Haven",
+                        isUnlocked: false,
+                        description: "Sold by the Mage",
+                    },
+                    "Shop_S-1563787956_O-557178736": {
+                        displayName: "Haven",
+                        isUnlocked: false,
+                        description: "Sold by Kaheva",
+                    },
+                    "LostWarrior_04_-1349041271": {
+                        displayName: "Old Royal Road",
+                        isUnlocked: false,
+                        description: "Lost Warrior",
+                    },
+                    "IE_S-793165626_O1233454070": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Hidden room below the Wak-Wak Tree on the left side",
+                    },
+                    "IE_S-883751484_O1879180703": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Past the water wheel room, on the upper right",
+                    },
+                    "IE_S975655974_O2130429843": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Giant statue room",
+                    },
+                    "LostWarrior_Ardashir": {
+                        displayName: "Lower City",
+                        isUnlocked: false,
+                        description: "Defeat Ardashir (“The Lost Warriors” quest)",
+                    },
+                    "IE_S1880128526_O-548676646": {
+                        displayName: "Hyrcanian Forest",
+                        isUnlocked: false,
+                        description: "On the way back to Lower City",
+                    },
+                    "LostWarrior_01_1854905455": {
+                        displayName: "Hyrcanian Forest",
+                        isUnlocked: false,
+                        description: "Lost Warrior",
+                    },
+                    "IE_S1802022863_O264810690": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Glyph maze",
+                    },
+                    "IE_S1404590847_O-1029392841": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Clairvoyance platforming challenge",
+                    },
+                    "IE_S-1625917161_O-165861650": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "On the way to the extra 3-clone puzzle",
+                    },
+                    "IE_S-1348917389_O1074746680": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Double Jump challenge in the upper right (1/2)",
+                    },
+                    "IE_S-1348917389_O1804179632": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Double Jump challenge in the upper right (2/2)",
+                    },
+                    "LostWarrior_03_-2040713666": {
+                        displayName: "Sacred Archives",
+                        isUnlocked: false,
+                        description: "Lost Warrior",
+                    },
+                    "IE_S-1108442760_O-1525058087": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Hourglass-shaped room",
+                    },
+                    "IE_S-1423401784_O367945067": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Moon Gatherer room",
+                    },
+                    "IE_S2040401980_O1081412547": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Platforming challenge on the left side (1/2)",
+                    },
+                    "IE_S2040401980_O-1364037210": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Platforming challenge on the left side (2/2)",
+                    },
+                    "IE_S-621082056_O-95794737": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Right of the elevator",
+                    },
+                    "IE_S988005624_O-1158036939": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Near the Wind of Sistan",
+                    },
+                    "LostWarrior_06_782466991": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Lost Warrior near the elevator",
+                    },
+                    "LostWarrior_07_-1398008499": {
+                        displayName: "The Depths",
+                        isUnlocked: false,
+                        description: "Lost Warrior in the Catacombs",
+                    },
+                    "IE_S628013746_O-764063444": {
+                        displayName: "Soma Tree",
+                        isUnlocked: false,
+                        description: "Above the central Wak-Wak Tree, near the ingot between the thorny walls",
+                    },
+                    "IE_S-516880264_O756649203": {
+                        displayName: "Soma Tree",
+                        isUnlocked: false,
+                        description: "Upper left, near the Tower of Silence entrance",
+                    },
+                    "IE_S-803926352_O-633173200": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Between the entrance and the ruins",
+                    },
+                    "IE_S1575804982_O-461387280": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Sand platform challenge",
+                    },
+                    "IE_S1054661874_O-1072832176": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Platforming challenge in top left section (1/2)",
+                    },
+                    "IE_S1054661874_O1452116400": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Platforming challenge in top left section (2/2)",
+                    },
+                    "IE_S-415514324_O755993579": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Seal room",
+                    },
+                    "IE_S-620296944_O-1344304510": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Centipede Double Jump section",
+                    },
+                    "IE_S-2139379568_O488158127": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Centipede section on the way to the seal",
+                    },
+                    "LostWarrior_05_-187425267": {
+                        displayName: "Pit of Eternal Sands",
+                        isUnlocked: false,
+                        description: "Lost Warrior",
+                    },
+                    "IE_S-895702405_O848034052": {
+                        displayName: "Sunken Harbor",
+                        isUnlocked: false,
+                        description: "Crusher corridor",
+                    },
+                    "IE_S-1318135813_O-544465550": {
+                        displayName: "Sunken Harbor",
+                        isUnlocked: false,
+                        description: "Cave with the tall masts",
+                    },
+                    "Quest_cb201fdd23e57014c8b3a5cf67f51689": {
+                        displayName: "Sunken Harbor",
+                        isUnlocked: false,
+                        description: "Complete “Treasure of the Seven Seas” quest",
+                    },
+                    "IE_S-1350437316_O961365": {
+                        displayName: "Raging Sea",
+                        isUnlocked: false,
+                        description: "Inside the upright ship",
+                    },
+                    "IE_S2042460194_O-1311884333": {
+                        displayName: "Raging Sea",
+                        isUnlocked: false,
+                        description: "Outside, right of the second Wak-Wak Tree",
+                    },
+                    "IE_S873354197_O1378486005": {
+                        displayName: "Tower of Silence",
+                        isUnlocked: false,
+                        description: "Bridges room (1/2)",
+                    },
+                    "IE_S873354197_O-103815818": {
+                        displayName: "Tower of Silence",
+                        isUnlocked: false,
+                        description: "Bridges room (2/2)",
+                    },
+                    "IE_S-560423787_O-1243846095": {
+                        displayName: "Tower of Silence",
+                        isUnlocked: false,
+                        description: "Outside the right Simurgh wing",
+                    },
+                    "IE_S-1347610395_O-666596890": {
+                        displayName: "Tower of Silence",
+                        isUnlocked: false,
+                        description: "Pullable platforms on the upper left",
+                    },
+                    "LostWarrior_08_-1711933286": {
+                        displayName: "Tower of Silence",
+                        isUnlocked: false,
+                        description: "Lost Warrior",
+                    },
+                    "IE_S-140054253_O160319645": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Below the plaza",
+                    },
+                    "IE_S1094573947_O-795382211": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Trap corridor",
+                    },
+                    "IE_S278081435_O858162432": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Counterweight room with the hanging chains",
+                    },
+                    "LostWarrior_02_658942742": {
+                        displayName: "Upper City",
+                        isUnlocked: false,
+                        description: "Lost Warrior in the Night Temple",
+                    },
                 }
             },
         ]

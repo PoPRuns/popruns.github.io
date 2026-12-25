@@ -31,22 +31,28 @@ export function createAnalyzer(initialData, { tabWrapperClass, createItemIcon } 
     function createItem(value) {
         const listItemDiv = document.createElement('div');
         listItemDiv.classList.add("section-list-item");
-        const listItem = document.createElement('span');
-        listItem.innerText = `${value.isUnlocked ? "☑️" : "❌"} ${value.displayName}`;
+        const mark = document.createElement('div');
+        mark.classList.add("item-mark");
+        mark.innerText = value.isUnlocked ? "☑️" : "❌";
+        listItemDiv.appendChild(mark);
+
+        const listItem = document.createElement('div');
+        listItem.classList.add("item-name");
+        listItem.innerText = value.displayName;
         listItemDiv.appendChild(listItem);
 
         const icon = createItemIcon?.(value);
         if (icon) {
-            listItemDiv.appendChild(icon);
+            listItem.appendChild(icon);
         }
         if (value.level > 0) {
             const upgradesLeft = value.maxLevel - value.level;
             value.description = `${value.level === 1 ? "" : `+${value.level - 1}`} Unlocked${upgradesLeft ? `, ${upgradesLeft} Upgrade(s) Left` : ""}`;
         }
         if (value.description) {
-            const itemDesc = document.createElement('span');
+            const itemDesc = document.createElement('div');
             itemDesc.classList.add('item-description');
-            itemDesc.innerText = `— ${value.description}`;
+            itemDesc.innerText = value.description;
             listItemDiv.appendChild(itemDesc);
         }
         return listItemDiv;
@@ -78,6 +84,10 @@ export function createAnalyzer(initialData, { tabWrapperClass, createItemIcon } 
             sectionData.classList.add('section-data');
             for (const key in section.data) {
                 sectionData.appendChild(createItem(section.data[key]));
+            }
+            // Sections with descriptions become a two column table
+            if (sectionData.querySelector('.item-description')) {
+                sectionData.classList.add('section-data-described');
             }
             mainDiv.appendChild(sectionData);
         });
