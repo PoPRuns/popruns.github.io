@@ -99,7 +99,7 @@ async function fetchRunData(levelId, varKey = null, varValue = null) {
 
         if (bestRun) {
             const userData = data.data.players.data[0];
-            return [bestRun.run.times.primary_t, bestRun?.run?.videos?.links?.[0]?.uri, userData?.names?.international, userData?.location?.country.code];
+            return [bestRun.run.times.primary_t, bestRun?.run?.videos?.links?.[0]?.uri, userData?.names?.international, userData?.location?.country?.code];
         }
     } catch (error) {
         console.error('Error fetching run data:', error);
@@ -139,14 +139,10 @@ function populateRunCell(info, cell) {
         const playerDiv = document.createElement('div');
         playerDiv.style.display = 'flex';
         playerDiv.style.justifyContent = 'center';
-        if (countryCode !== null && countryCode !== undefined) {
-            const flagImg = document.createElement('img');
-            flagImg.src = `https://www.speedrun.com/images/flags/${countryCode}.png`;
-            flagImg.alt = `flag_${countryCode}`;
-            flagImg.width = "18";
-            flagImg.height = "12";
-            flagImg.style.padding = '5px 5px 0px 5px';
-            playerDiv.appendChild(flagImg);
+        const flag = createFlag(countryCode);
+        if (flag) {
+            flag.style.margin = '5px 5px 0px 5px';
+            playerDiv.appendChild(flag);
         }
         const playerElement = document.createElement('span');
         playerElement.innerText = `${playerId}`;

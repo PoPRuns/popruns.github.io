@@ -32,7 +32,13 @@
     </popruns-navbar>
 
     <div id="wrapper">
-    <div class="rows">
+    <div class="home-tabs" role="tablist" aria-label="Game categories">
+        <button type="button" class="home-tab" role="tab" id="tab-mainline" data-hash="mainline" aria-controls="panel-mainline" aria-selected="true">Mainline</button>
+        <button type="button" class="home-tab" role="tab" id="tab-additional-games" data-hash="additional-games" aria-controls="panel-additional-games" aria-selected="false" tabindex="-1">Ports, spinoffs &amp; remakes</button>
+        <button type="button" class="home-tab" role="tab" id="tab-other-leaderboards" data-hash="other-leaderboards" aria-controls="panel-other-leaderboards" aria-selected="false" tabindex="-1">Other Leaderboards</button>
+    </div>
+
+    <div class="rows" role="tabpanel" id="panel-mainline" aria-labelledby="tab-mainline">
         <div class="main-items-container">
             <div class="main-item">
                 <div class="window">
@@ -140,10 +146,12 @@
                         <div class="window-image-background" style="background-image: url('/static/images/pop_tlc_bg.webp');"></div>
                         <div class="window-image-overlay" style="background-image: url('/static/images/pop_tlc.webp'); transform-origin: 50% 50%;"></div>
                     </a>
-                    <div class="window-popout window-popout--four-links">
-                        <a class="window-popout-link" target="_blank" href="https://www.speedrun.com/pop_tlc">Leaderboards</a>
+                    <div class="window-popout window-popout--four-links window-popout--focus-reveal">
+                        <div class="window-popout-split">
+                            <a class="window-popout-link" target="_blank" href="https://www.speedrun.com/pop_tlc">Leaderboards</a>
+                            <a class="window-popout-link" href="pop-tlc/il-leaderboard/">IL View</a>
+                        </div>
                         <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://glorious-ferryboat-413.notion.site/283fcb38e1eb8091bb15efee1b452fda?v=283fcb38e1eb80058341000c63019381&amp;pvs=74">Wiki</a>
-                        <a class="window-popout-link" href="pop-tlc/il-leaderboard/">IL View</a>
                         <a class="window-popout-link" href="pop-tlc/save-analyzer/">Save Analyzer</a>
                     </div>
                 </div>
@@ -166,97 +174,168 @@
         </div>
     </div>
 
-    <details class="game-directory">
-        <summary id="additional-games">Ports, spinoffs &amp; remakes</summary>
-        <ul class="game-directory-grid">
-            <li class="game-directory-card">
-                <h3>Prince of Persia (SNES)</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop1_snes" aria-label="Prince of Persia (SNES) leaderboards">Leaderboards</a>
+    <div class="rows" role="tabpanel" id="panel-additional-games" aria-labelledby="tab-additional-games" hidden>
+        <div class="main-items-container">
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background pop1-snes-bg" style="background-image: url('/static/images/pop1_snes_bg.webp');"></div>
+                        <div class="window-image-overlay pop1-snes-logo" style="background-image: url('/static/images/pop1_snes_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop1_snes" aria-label="Prince of Persia (SNES) leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>Prince of Persia: Arabian Nights</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_an" aria-label="Prince of Persia: Arabian Nights leaderboards">Leaderboards</a>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop_an_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_an_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_an" aria-label="Prince of Persia: Arabian Nights leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>The Sands of Time (GBA)</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_sot_gba" aria-label="The Sands of Time (GBA) leaderboards">Leaderboards</a>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop_sot_gba_bg.webp');"></div>
+                        <div class="window-image-overlay pop-sot-logo" style="background-image: url('/static/images/pop_sot_gba_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_sot_gba" aria-label="The Sands of Time (GBA) leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>Battles of Prince of Persia</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/bopop" aria-label="Battles of Prince of Persia leaderboards">Leaderboards</a>
+            </div>
+        </div>
+        <div class="main-items-container">
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/bopop_bg.webp'); background-position: center top;"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/bopop_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/bopop" aria-label="Battles of Prince of Persia leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>Prince of Persia Classic</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_classic" aria-label="Prince of Persia Classic leaderboards">Leaderboards</a>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background pop-classic-bg" style="background-image: url('/static/images/pop_classic_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_classic_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_classic" aria-label="Prince of Persia Classic leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>The Fallen King</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfk" aria-label="The Fallen King leaderboards">Leaderboards</a>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background pop-tfk-bg" style="background-image: url('/static/images/pop_tfk_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_tfk_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfk" aria-label="The Fallen King leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>The Forgotten Sands (DS)</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfs_ds" aria-label="The Forgotten Sands (DS) leaderboards">Leaderboards</a>
-                    <a target="_blank" rel="noopener noreferrer" href="https://almond-record-a13.notion.site/PoP-TFS-DS-Speedrunning-Wiki-193f3900e9608087906edb81ea5ad915" aria-label="The Forgotten Sands (DS) wiki">Wiki</a>
+            </div>
+        </div>
+        <div class="main-items-container">
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop_tfs_ds_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_tfs_ds_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfs_ds" aria-label="The Forgotten Sands (DS) leaderboards">Leaderboards</a>
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://almond-record-a13.notion.site/PoP-TFS-DS-Speedrunning-Wiki-193f3900e9608087906edb81ea5ad915" aria-label="The Forgotten Sands (DS) wiki">Wiki</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>The Forgotten Sands (PSP)</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfs_psp" aria-label="The Forgotten Sands (PSP) leaderboards">Leaderboards</a>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop_tfs_psp_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_tfs_psp_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfs_psp" aria-label="The Forgotten Sands (PSP) leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>The Forgotten Sands (Wii)</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfs_wii" aria-label="The Forgotten Sands (Wii) leaderboards">Leaderboards</a>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop_tfs_wii_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_tfs_wii_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_tfs_wii" aria-label="The Forgotten Sands (Wii) leaderboards">Leaderboards</a>
+                    </div>
                 </div>
-            </li>
-        </ul>
-    </details>
-
-    <details class="game-directory">
-        <summary id="other-leaderboards">Other leaderboards</summary>
-        <ul class="game-directory-grid">
-            <li class="game-directory-card">
-                <h3>Prince of Persia (Mods)</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop1_mods" aria-label="Prince of Persia (Mods) leaderboards">Leaderboards</a>
-                </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>Prince of Persia (SNES) Romhacks</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop1_snes_romhacks" aria-label="Prince of Persia (SNES) Romhacks leaderboards">Leaderboards</a>
-                </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>Multi-Prince of Persia-Runs</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/multipop" aria-label="Multi-Prince of Persia-Runs leaderboards">Leaderboards</a>
-                </div>
-            </li>
-            <li class="game-directory-card">
-                <h3>Prince of Persia Mobile Games</h3>
-                <div class="game-directory-links">
-                    <a target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_mobile" aria-label="Prince of Persia Mobile Games leaderboards">Leaderboards</a>
-                </div>
-            </li>
-        </ul>
-    </details>
+            </div>
+        </div>
     </div>
+
+    <div class="rows" role="tabpanel" id="panel-other-leaderboards" aria-labelledby="tab-other-leaderboards" hidden>
+        <div class="main-items-container">
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop1_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop1_mods_logo.svg');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop1_mods" aria-label="Prince of Persia (Mods) leaderboards">Leaderboards</a>
+                    </div>
+                </div>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background pop1-snes-bg" style="background-image: url('/static/images/pop1_snes_bg.webp');"></div>
+                        <div class="window-image-overlay pop1-snes-logo" style="background-image: url('/static/images/pop1_snes_romhacks_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop1_snes_romhacks" aria-label="Prince of Persia (SNES) Romhacks leaderboards">Leaderboards</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="main-items-container">
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/multipop_bg.webp');"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/multipop_logo.webp');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/multipop" aria-label="Multi-Prince of Persia-Runs leaderboards">Leaderboards</a>
+                    </div>
+                </div>
+            </div>
+            <div class="main-item">
+                <div class="window">
+                    <div class="window-image">
+                        <div class="window-image-background" style="background-image: url('/static/images/pop_mobile_bg.webp'); background-position: center top;"></div>
+                        <div class="window-image-overlay" style="background-image: url('/static/images/pop_mobile_logo.svg');"></div>
+                    </div>
+                    <div class="window-popout window-popout--focus-reveal">
+                        <a class="window-popout-link" target="_blank" rel="noopener noreferrer" href="https://www.speedrun.com/pop_mobile" aria-label="Prince of Persia Mobile Games leaderboards">Leaderboards</a>
+                        <a class="window-popout-link" href="pop-mobile-browser/" aria-label="Prince of Persia Java Mobile Game Archive">Mobile Archive</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+    <script src="/static/js/home-tabs.js"></script>
     <script src="/static/js/footer.js" defer></script>
 </body>
 
