@@ -3,8 +3,11 @@
  * Each page supplies its data.js and decides, from a loaded save, which items are unlocked.
  */
 
+import { createStickyTabs } from './sticky-tabs.js';
+
 export function createAnalyzer(initialData, { tabWrapperClass, createItemIcon } = {}) {
     let renderData = structuredClone(initialData);
+    const stickyTabs = createStickyTabs(document.getElementById('tab-buttons-container'));
 
     function renderTabButtons(tab) {
         const mainDiv = document.getElementById('tab-buttons-container');
@@ -15,7 +18,10 @@ export function createAnalyzer(initialData, { tabWrapperClass, createItemIcon } 
             if (obj.tab === tab) {
                 tabButton.classList.add("tab-button-selected");
             }
-            tabButton.onclick = () => render(obj.tab);
+            tabButton.onclick = () => {
+                render(obj.tab);
+                stickyTabs.scrollToStart();
+            };
             tabButton.innerText = obj.tab;
             if (tabWrapperClass) {
                 const wrapper = document.createElement('div');
