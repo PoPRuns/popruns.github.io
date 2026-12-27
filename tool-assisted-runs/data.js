@@ -1,7 +1,7 @@
 export const tasArchiveData = {
     title: "Prince of Persia Tool-Assisted Speedruns",
     description: "A comprehensive community archive of Tool-Assisted Speedruns (TAS) across the Prince of Persia franchise, featuring video encodes, commentary tracks, and author notes links.",
-    totalRuns: 52,
+    totalRuns: 53,
     runs: [
     {
         "id": 1,
@@ -916,7 +916,7 @@ export const tasArchiveData = {
         "date": "25-Nov-2026",
         "tasTime": "0:13:40.00",
         "rtaIgt": "0:11:57.50",
-        "isFastest": true,
+        "isFastest": false,
         "notesUrl": "https://toolassisted.run/runs/M100166",
         "videoUrl": "https://www.youtube.com/watch?v=VwoIdqz1c5U",
         "commentaryUrl": null
@@ -937,6 +937,24 @@ export const tasArchiveData = {
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M100215",
         "videoUrl": "https://www.youtube.com/watch?v=0Lbizfkd7SE",
+        "commentaryUrl": null
+    },
+    {
+        "id": 53,
+        "game": "Prince of Persia",
+        "year": "1989",
+        "gameSlug": "pop1",
+        "platform": "DOS",
+        "platformRaw": "DOS",
+        "region": null,
+        "category": "Any%",
+        "tasers": "eien86",
+        "date": "27-Dec-2026",
+        "tasTime": "0:13:44.00",
+        "rtaIgt": "0:11:55.67",
+        "isFastest": true,
+        "notesUrl": "https://toolassisted.run/runs/M100264",
+        "videoUrl": "https://www.youtube.com/watch?v=UMx4bv2TTp0",
         "commentaryUrl": null
     }
 ],
