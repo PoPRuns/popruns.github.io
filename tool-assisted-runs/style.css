@@ -441,6 +441,29 @@ a:focus-visible {
     margin-top: 1px;
 }
 
+.results-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sort-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sort-checkbox input {
+    accent-color: var(--gold-dim);
+    cursor: pointer;
+    margin: 0;
+}
+
 .count-badge {
     font-family: var(--font-mono);
     font-size: 11px;
