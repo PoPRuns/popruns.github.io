@@ -397,8 +397,13 @@ function filterRuns() {
 
 function renderTable() {
     if (!recordsBodyEl) return;
-
+    
     const filtered = filterRuns();
+    
+    if (!document.getElementById("oldest-first").checked) {
+        filtered.reverse();
+    }
+
     recordsBodyEl.innerHTML = "";
 
     visibleCountEl.textContent = `Showing ${filtered.length} of ${tasArchiveData.runs.length} runs`;
