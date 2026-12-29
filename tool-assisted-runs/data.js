@@ -969,7 +969,7 @@ export const tasArchiveData = {
         "tasers": "eien86",
         "date": "29-Dec-2026",
         "tasTime": "0:15:16.22",
-        "rtaIgt": "null",
+        "rtaIgt": null,
         "isFastest": true,
         "notesUrl": "https://toolassisted.run/runs/M100303/",
         "videoUrl": "https://www.youtube.com/watch?v=Ng1OorySoE8",
