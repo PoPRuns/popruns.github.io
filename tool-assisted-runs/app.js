@@ -475,6 +475,8 @@ export function resetAllFilters() {
 window.resetAllFilters = resetAllFilters;
 
 function setupEventListeners() {
+    // Sort order
+    document.getElementById("oldest-first").addEventListener("change", renderTable);
     // Game filters
     document.querySelectorAll("#game-filters .filter-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
