@@ -10,22 +10,28 @@
 // Identifiers and Display Names:
 //   - `id`: The internal mission item name / ID (e.g. "RC1_Windmill", "ACT1", "Desert::op0").
 //   - `name`: Preserved as alias to `id` for backwards compatibility.
-//   - `displayName`: Human-readable inferred display name translating internal codes
-//     (regions, level chunks, boss fights, abilities, tutorials).
+//   - `displayName`: Human-readable name. Written by hand from what the mission's scenes
+//     do in the game files (see scene-logic.js), not from the internal ID alone.
 //
 // seqMode/seqModeName is read directly from the game's own SeqMode enum:
-// 0 = Concurrent, 1 = Serial.
+// 0 = Serial (scenes play one after another), 1 = Concurrent (scenes run side by side).
 //
-// `actions` are the MissionActionSendEvent/NavZone effects fired when the item
-// completes (ActivateEvent Action 1 is read as "activate", 0 as "deactivate" --
-// this mapping is inferred from convention, not confirmed against engine code).
+// `actions` are the MissionActionSendEvent/NavZone effects. `timing` is the game's
+// MissionActionExecution enum: 0 = when unlocked, 1 = when completed, 2 = on update,
+// 3 = on a scene output, 4 = on a mission event. Effect `op` values:
+//   - 'activate' / 'deactivate' / 'switch': ActivateEvent on `target` (engine enum
+//     TurnOn = 0, TurnOff = 1, Switch = 2).
+//   - 'autosave': the game saves.
+//   - 'signal': sends a signal to the scene `target` (SceneStartEvent).
+//   - 'game-stage': sets the overall game stage.
+//   - 'land-state': sets how healed or corrupted the land is.
 //
 // `completion` describes what actually fires this item's own Completed port,
 // per the reverse-engineered engine logic (sub_A91A80 for scene playback,
 // sub_A91920/sub_A88190 for the list self-completion trick):
 //   - 'scene-termination' (sequencers/FertileGround): completes once every
-//     listed scene has fired its TerminationOutput (Concurrent: together,
-//     Serial: in order).
+//     listed scene has fired its TerminationOutput (Concurrent: side by side,
+//     Serial: in order). What each scene waits for is in scene-logic.js.
 //   - 'internal-signal' (lists): has an inverted requirement sourced from one
 //     of its own children or owned gates; the FIRST such internal source to
 //     fire is what completes it (not an AND of all of them).
@@ -86,7 +92,7 @@ const missionNodes = [
   {
     "id": "ACT1",
     "name": "ACT1",
-    "displayName": "Act 1: Temple Corruption",
+    "displayName": "Act 1: Canyon and Temple",
     "kind": "item",
     "hash": "0x21460002",
     "type": "MissionItemList",
@@ -154,7 +160,7 @@ const missionNodes = [
   {
     "id": "ACT3",
     "name": "ACT3",
-    "displayName": "Act 3: Epilogue & Final Battle",
+    "displayName": "Act 3: Ahriman and the Ending",
     "kind": "item",
     "hash": "0x21e6414a",
     "type": "MissionItemList",
@@ -230,7 +236,7 @@ const missionNodes = [
   {
     "id": "ACT2",
     "name": "ACT2",
-    "displayName": "Act 2: The Fertile Grounds",
+    "displayName": "Act 2: Healing the Fertile Grounds",
     "kind": "item",
     "hash": "0x21460003",
     "type": "MissionItemList",
@@ -287,7 +293,7 @@ const missionNodes = [
   {
     "id": "AcrobaticTutorials",
     "name": "AcrobaticTutorials",
-    "displayName": "Acrobatic Tutorials",
+    "displayName": "Tutorials",
     "kind": "item",
     "hash": "0x4daec588",
     "type": "MissionItemList",
@@ -357,13 +363,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_WorldCorrupts_003_TempleCollapses",
     "name": "ACT1_005_WorldCorrupts_003_TempleCollapses",
-    "displayName": "Act 1: World Corrupts - Temple Collapses",
+    "displayName": "Act 1: Temple Collapses",
     "kind": "item",
     "hash": "0x37e531a9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT1"
     ],
@@ -400,13 +406,13 @@ const missionNodes = [
   {
     "id": "ACT1_002_AdvTutorial_004_GuardFight",
     "name": "ACT1_002_AdvTutorial_004_GuardFight",
-    "displayName": "Act 1: Advanced Tutorial - Guard Fight",
+    "displayName": "Act 1: Guard Fight",
     "kind": "item",
     "hash": "0x37e505b6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -443,13 +449,13 @@ const missionNodes = [
   {
     "id": "ACT1_001_BasicTutorial_007",
     "name": "ACT1_001_BasicTutorial_007",
-    "displayName": "Act 1: Basic Tutorial 7",
+    "displayName": "Act 1: Canyon - Fight Tutorial",
     "kind": "item",
     "hash": "0x37e5025d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -486,13 +492,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_WorldCorrupts_002_BrokenCorridorOn",
     "name": "ACT1_005_WorldCorrupts_002_BrokenCorridorOn",
-    "displayName": "Act 1: World Corrupts - Broken Corridor On",
+    "displayName": "Act 1: Broken Corridor Switched On",
     "kind": "item",
     "hash": "0x37e533de",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -529,13 +535,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_WorldCorrupts",
     "name": "ACT1_005_WorldCorrupts",
-    "displayName": "Act 1: World Corrupts",
+    "displayName": "Act 1: Outside the Temple (Ends Act 1)",
     "kind": "item",
     "hash": "0x25a9c001",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT1"
     ],
@@ -572,13 +578,13 @@ const missionNodes = [
   {
     "id": "ACT1_003_TutorialGripFall_004",
     "name": "ACT1_003_TutorialGripFall_004",
-    "displayName": "Act 1: Grip Fall Tutorial 4",
+    "displayName": "Act 1: Grip Fall Tutorial",
     "kind": "item",
     "hash": "0xa5d40369",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -615,13 +621,13 @@ const missionNodes = [
   {
     "id": "DE3C_SCE_SE_AhrimanWhispering_OA_006",
     "name": "DE3C_SCE_SE_AhrimanWhispering_OA_006",
-    "displayName": "Inner Temple: Ahriman Whispering",
+    "displayName": "Act 1: Ahriman Whispers in the Tree of Life Room",
     "kind": "item",
     "hash": "0x5120802c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -663,13 +669,13 @@ const missionNodes = [
   {
     "id": "ACT1_DE2_HideAllSparkles",
     "name": "ACT1_DE2_HideAllSparkles",
-    "displayName": "Act 1: Hide Light Seeds in Desert",
+    "displayName": "Act 1: Hide Light Seeds in the Desert",
     "kind": "item",
     "hash": "0x9b874005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT1"
     ],
@@ -700,13 +706,13 @@ const missionNodes = [
   {
     "id": "ACT1_001_BasicTutorial_001",
     "name": "ACT1_001_BasicTutorial_001",
-    "displayName": "Act 1: Basic Tutorial 1",
+    "displayName": "Act 1: Canyon - Intro Cutscene",
     "kind": "item",
     "hash": "0x37e50256",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -737,13 +743,13 @@ const missionNodes = [
   {
     "id": "ACT1_001_BasicTutorial_002",
     "name": "ACT1_001_BasicTutorial_002",
-    "displayName": "Act 1: Basic Tutorial 2",
+    "displayName": "Act 1: Canyon - Follow Elika 1",
     "kind": "item",
     "hash": "0x37e50258",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -780,13 +786,13 @@ const missionNodes = [
   {
     "id": "ACT1_003_FinalTrial_001_FightIntro",
     "name": "ACT1_003_FinalTrial_001_FightIntro",
-    "displayName": "Act 1: Final Trial - Fight Intro",
+    "displayName": "Act 1: End of Canyon - Fight With First Guard Starts",
     "kind": "item",
     "hash": "0x4c4645a2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -812,7 +818,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "DE1C_TRG_TUTO_GRIPFALL"
           }
         ]
@@ -829,13 +835,13 @@ const missionNodes = [
   {
     "id": "ACT1_001_BasicTutorial_004",
     "name": "ACT1_001_BasicTutorial_004",
-    "displayName": "Act 1: Basic Tutorial 4",
+    "displayName": "Act 1: Canyon - Follow Elika 2 (Wall Runs)",
     "kind": "item",
     "hash": "0x37e5025a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -872,13 +878,13 @@ const missionNodes = [
   {
     "id": "ACT1_001_BasicTutorial_005",
     "name": "ACT1_001_BasicTutorial_005",
-    "displayName": "Act 1: Basic Tutorial 5",
+    "displayName": "Act 1: Canyon - Prince Spotted",
     "kind": "item",
     "hash": "0x37e5025b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -915,13 +921,13 @@ const missionNodes = [
   {
     "id": "ACT1_001_BasicTutorial_006",
     "name": "ACT1_001_BasicTutorial_006",
-    "displayName": "Act 1: Basic Tutorial 6",
+    "displayName": "Act 1: Canyon - Lured to the First Fight",
     "kind": "item",
     "hash": "0x37e5025c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -958,13 +964,13 @@ const missionNodes = [
   {
     "id": "ACT1_002_AdvTutorial_001",
     "name": "ACT1_002_AdvTutorial_001",
-    "displayName": "Act 1: Advanced Tutorial - 001",
+    "displayName": "Act 1: Canyon - Fight Tutorial Ends",
     "kind": "item",
     "hash": "0x37e505b1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -995,13 +1001,13 @@ const missionNodes = [
   {
     "id": "ACT1_002_AdvTutorial_002_TreeVista",
     "name": "ACT1_002_AdvTutorial_002_TreeVista",
-    "displayName": "Act 1: Advanced Tutorial - Tree Vista",
+    "displayName": "Act 1: First View of the Tree",
     "kind": "item",
     "hash": "0x37e505b2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1032,13 +1038,13 @@ const missionNodes = [
   {
     "id": "ACT1_002_AdvTutorial_002_Bridge",
     "name": "ACT1_002_AdvTutorial_002_Bridge",
-    "displayName": "Act 1: Advanced Tutorial - Bridge",
+    "displayName": "Act 1: Bridge Breaks",
     "kind": "item",
     "hash": "0x37e505b3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1069,13 +1075,13 @@ const missionNodes = [
   {
     "id": "ACT1_002_AdvTutorial_003_ElikaChat",
     "name": "ACT1_002_AdvTutorial_003_ElikaChat",
-    "displayName": "Act 1: Advanced Tutorial - Elika Chat",
+    "displayName": "Act 1: Talk With Elika",
     "kind": "item",
     "hash": "0x37e505b4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1105,7 +1111,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -1119,13 +1129,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_WorldCorrupts_004_CorridorCollapses",
     "name": "ACT1_005_WorldCorrupts_004_CorridorCollapses",
-    "displayName": "Act 1: World Corrupts - Corridor Collapses",
+    "displayName": "Act 1: Corridor Floor Collapses",
     "kind": "item",
     "hash": "0x37e531af",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1162,13 +1172,13 @@ const missionNodes = [
   {
     "id": "ACT1_003_FinalTrial_002_secondGuard",
     "name": "ACT1_003_FinalTrial_002_secondGuard",
-    "displayName": "Act 1: Final Trial - second Guard",
+    "displayName": "Act 1: End of Canyon - First Guard Beaten, Second Guard Joins",
     "kind": "item",
     "hash": "0x37e50db9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1205,13 +1215,13 @@ const missionNodes = [
   {
     "id": "ACT1_003_FinalTrial_003_MK",
     "name": "ACT1_003_FinalTrial_003_MK",
-    "displayName": "Act 1: Final Trial - Mourning King",
+    "displayName": "Act 1: End of Canyon - Second Guard Beaten, Mourning King Appears",
     "kind": "item",
     "hash": "0x37e50dba",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1243,7 +1253,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "DE1C_TRG_TUTO_GRIPFALL"
           }
         ]
@@ -1252,7 +1262,12 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "game-stage",
+            "target": "tutorial done"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -1266,13 +1281,13 @@ const missionNodes = [
   {
     "id": "ACT1_004_Temple_001_ElikaRuns",
     "name": "ACT1_004_Temple_001_ElikaRuns",
-    "displayName": "Act 1: Temple - Elika Runs",
+    "displayName": "Act 1: Elika Runs to the Temple",
     "kind": "item",
     "hash": "0x37e517c1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT1"
     ],
@@ -1306,7 +1321,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -1322,13 +1341,13 @@ const missionNodes = [
   {
     "id": "ACT1_004_Temple_003_InTree",
     "name": "ACT1_004_Temple_003_InTree",
-    "displayName": "Act 1: Temple - In Tree",
+    "displayName": "Act 1: Corridor to the Tree of Life",
     "kind": "item",
     "hash": "0x37e517c4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1365,13 +1384,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_SCE_FirstMKfight_LDD",
     "name": "ACT1_005_SCE_FirstMKfight_LDD",
-    "displayName": "Act 1: First Mourning King Fight",
+    "displayName": "Act 1: Mourning King Fight Dialogue (Dad 1)",
     "kind": "item",
     "hash": "0x6c3fc95d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1413,13 +1432,13 @@ const missionNodes = [
   {
     "id": "ACT1_004_Temple_006_InsideTemple",
     "name": "ACT1_004_Temple_006_InsideTemple",
-    "displayName": "Act 1: Temple - Inside Temple",
+    "displayName": "Act 1: Entering the Tree of Life Room",
     "kind": "item",
     "hash": "0x37e52a6c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1450,13 +1469,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_WorldCorrupts_001_MK_Arrives",
     "name": "ACT1_005_WorldCorrupts_001_MK_Arrives",
-    "displayName": "Act 1: World Corrupts - Mourning King Arrives",
+    "displayName": "Act 1: Mourning King Fight Starts (Dad 1)",
     "kind": "item",
     "hash": "0x37e52fa5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1487,13 +1506,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_WorldCorrupts_002_AfterMKFight_Corruption",
     "name": "ACT1_005_WorldCorrupts_002_AfterMKFight_Corruption",
-    "displayName": "Act 1: World Corrupts - After Mourning King Fight Corruption",
+    "displayName": "Act 1: Mourning King Beaten, Ahriman Is Released",
     "kind": "item",
     "hash": "0x37e52fa9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1530,13 +1549,13 @@ const missionNodes = [
   {
     "id": "ACT1_005_Temple_003_2ndGenFight",
     "name": "ACT1_005_Temple_003_2ndGenFight",
-    "displayName": "Act 1: Temple - 2nd Gen Fight",
+    "displayName": "Act 1: Soldier Fight While Escaping the Temple",
     "kind": "item",
     "hash": "0x39504000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT1"
     ],
@@ -1579,13 +1598,13 @@ const missionNodes = [
   {
     "id": "ACT1_004_RingSwitch",
     "name": "ACT1_004_RingSwitch",
-    "displayName": "Act 1: Ring Switch",
+    "displayName": "Act 1: Ring Switch Door in the Temple",
     "kind": "item",
     "hash": "0x7f8bc0c7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT1"
     ],
@@ -1622,13 +1641,13 @@ const missionNodes = [
   {
     "id": "ACT1_003_FirstGuardSpawning",
     "name": "ACT1_003_FirstGuardSpawning",
-    "displayName": "Act 1: First Guard Spawning",
+    "displayName": "Act 1: First Guard Appears",
     "kind": "item",
     "hash": "0xdb8bc000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT1"
     ],
@@ -1670,13 +1689,13 @@ const missionNodes = [
   {
     "id": "ACT3_CIN_AhrimanDefeated",
     "name": "ACT3_CIN_AhrimanDefeated",
-    "displayName": "Act 3: Cutscene: Ahriman Defeated",
+    "displayName": "Act 3: Ahriman Imprisoned (Cutscene)",
     "kind": "item",
     "hash": "0x21e6414d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1713,13 +1732,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_CarryElika",
     "name": "ACT3_SE_CarryElika",
-    "displayName": "Act 3: Carry Elika",
+    "displayName": "Act 3: Carry Elika Out of the Temple",
     "kind": "item",
     "hash": "0x21e6414e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1750,13 +1769,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_AhrimanWhisperings_DesertTree4",
     "name": "ACT3_SE_AhrimanWhisperings_DesertTree4",
-    "displayName": "Act 3: Ahriman Whispers (Desert Tree 4)",
+    "displayName": "Act 3: Ahriman Whispers Near Desert Tree 4",
     "kind": "item",
     "hash": "0x64f94f1c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1793,13 +1812,13 @@ const missionNodes = [
   {
     "id": "DE3_A3_SCE_CIN_Vision5",
     "name": "DE3_A3_SCE_CIN_Vision5",
-    "displayName": "Act 3: Cutscene - Vision 5",
+    "displayName": "Act 3: Fifth Vision (Cutscene)",
     "kind": "item",
     "hash": "0x21e64150",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1829,7 +1848,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -1843,13 +1866,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_AllTheDesertTreesAreDestroyed",
     "name": "ACT3_SE_AllTheDesertTreesAreDestroyed",
-    "displayName": "Act 3: All The Desert Trees Are Destroyed",
+    "displayName": "Act 3: All Four Desert Trees Cut",
     "kind": "item",
     "hash": "0x22ba4018",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1901,13 +1924,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_AhrimanWhisperings_DesertTree2",
     "name": "ACT3_SE_AhrimanWhisperings_DesertTree2",
-    "displayName": "Act 3: Ahriman Whispers (Desert Tree 2)",
+    "displayName": "Act 3: Ahriman Whispers Near Desert Tree 2",
     "kind": "item",
     "hash": "0x21e6415c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1944,13 +1967,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_DesertTreeNo4Destroyed",
     "name": "ACT3_SE_DesertTreeNo4Destroyed",
-    "displayName": "Act 3: Desert Tree 4 Destroyed",
+    "displayName": "Act 3: Desert Tree 4 Cut",
     "kind": "item",
     "hash": "0x27522d76",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -1980,7 +2003,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -1994,13 +2021,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_DesertTreeNo3Destroyed",
     "name": "ACT3_SE_DesertTreeNo3Destroyed",
-    "displayName": "Act 3: Desert Tree 3 Destroyed",
+    "displayName": "Act 3: Desert Tree 3 Cut",
     "kind": "item",
     "hash": "0x27522d75",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2030,7 +2057,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -2044,13 +2075,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_DesertTreeNo2Destroyed",
     "name": "ACT3_SE_DesertTreeNo2Destroyed",
-    "displayName": "Act 3: Desert Tree 2 Destroyed",
+    "displayName": "Act 3: Desert Tree 2 Cut",
     "kind": "item",
     "hash": "0x27522d74",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2080,7 +2111,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -2094,13 +2129,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_DesertTreeNo1Destroyed",
     "name": "ACT3_SE_DesertTreeNo1Destroyed",
-    "displayName": "Act 3: Desert Tree 1 Destroyed",
+    "displayName": "Act 3: Desert Tree 1 Cut",
     "kind": "item",
     "hash": "0x27522d73",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2130,7 +2165,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -2144,13 +2183,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_KillSacredTree",
     "name": "ACT3_SE_KillSacredTree",
-    "displayName": "Act 3: Kill Sacred Tree",
+    "displayName": "Act 3: Cut the Tree of Life",
     "kind": "item",
     "hash": "0x21e64161",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2187,13 +2226,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_CarryLight",
     "name": "ACT3_SE_CarryLight",
-    "displayName": "Act 3: Carry Light",
+    "displayName": "Act 3: Carry the Light to Elika",
     "kind": "item",
     "hash": "0x21e64162",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2230,13 +2269,13 @@ const missionNodes = [
   {
     "id": "ACT3_CIN_IntoTheSunset",
     "name": "ACT3_CIN_IntoTheSunset",
-    "displayName": "Act 3: Cutscene: Into The Sunset",
+    "displayName": "Act 3: Final Cutscene",
     "kind": "item",
     "hash": "0x21e64163",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2273,13 +2312,13 @@ const missionNodes = [
   {
     "id": "ACT3_FinalMkFight_LDD",
     "name": "ACT3_FinalMkFight_LDD",
-    "displayName": "Act 3: Final Mk Fight Logic",
+    "displayName": "Act 3: Last Mourning King Fight Dialogue",
     "kind": "item",
     "hash": "0x770bc4a8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2321,13 +2360,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_DesertTreeManager",
     "name": "ACT3_SE_DesertTreeManager",
-    "displayName": "Act 3: Desert Tree Manager",
+    "displayName": "Act 3: Desert Trees Setup",
     "kind": "item",
     "hash": "0x25844373",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2358,13 +2397,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_AhrimanWhisperings_DesertTree3",
     "name": "ACT3_SE_AhrimanWhisperings_DesertTree3",
-    "displayName": "Act 3: Ahriman Whispers (Desert Tree 3)",
+    "displayName": "Act 3: Ahriman Whispers Near Desert Tree 3",
     "kind": "item",
     "hash": "0x64f94f1b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2401,13 +2440,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_OuterTempleDoorsManager",
     "name": "ACT3_SE_OuterTempleDoorsManager",
-    "displayName": "Act 3: Outer Temple Doors Manager",
+    "displayName": "Act 3: Outer Temple Doors",
     "kind": "item",
     "hash": "0x343007fc",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2444,13 +2483,13 @@ const missionNodes = [
   {
     "id": "AhrimanFightMechanic",
     "name": "AhrimanFightMechanic",
-    "displayName": "Ahriman Boss Fight Mechanics",
+    "displayName": "Act 3: Ahriman Attacks (Corruption Waves and Punches)",
     "kind": "item",
     "hash": "0x22528009",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT3"
     ],
@@ -2624,13 +2663,13 @@ const missionNodes = [
   {
     "id": "003_AhrimanFinalFight",
     "name": "003_AhrimanFinalFight",
-    "displayName": "Ahriman Final Boss Fight",
+    "displayName": "Act 3: Plate to the Fourth Fertile Ground (Starts It)",
     "kind": "item",
     "hash": "0x22528008",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "ACT3"
     ],
@@ -2660,7 +2699,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -2674,13 +2717,13 @@ const missionNodes = [
   {
     "id": "002_MourningKingFightIntro",
     "name": "002_MourningKingFightIntro",
-    "displayName": "Mourning King Fight Intro",
+    "displayName": "Act 3: Last Mourning King Fight",
     "kind": "item",
     "hash": "0x22528007",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2715,7 +2758,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -2730,13 +2777,13 @@ const missionNodes = [
   {
     "id": "001_AhrimanPortal",
     "name": "001_AhrimanPortal",
-    "displayName": "Ahriman Portal",
+    "displayName": "Act 3: White Door to Ahriman",
     "kind": "item",
     "hash": "0xae993cc7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2767,13 +2814,13 @@ const missionNodes = [
   {
     "id": "DE3_A3_KeepElikaDeadLoop",
     "name": "DE3_A3_KeepElikaDeadLoop",
-    "displayName": "Act 3: Keep Elika Dead Loop",
+    "displayName": "Act 3: Elika Stays Lying on the Altar",
     "kind": "item",
     "hash": "0xb7aa8cf5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2810,13 +2857,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_ActivateInvisibleWalls",
     "name": "ACT3_SE_ActivateInvisibleWalls",
-    "displayName": "Act 3: Activate Invisible Walls",
+    "displayName": "Act 3: Invisible Walls Switched On",
     "kind": "item",
     "hash": "0xc9c54b48",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2847,13 +2894,13 @@ const missionNodes = [
   {
     "id": "ElikaGoTo",
     "name": "ElikaGoTo",
-    "displayName": "Elika Navigation Script",
+    "displayName": "Act 3: Elika Walks Ahead After the Last Mourning King Fight",
     "kind": "item",
     "hash": "0xc0c11acb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2895,13 +2942,13 @@ const missionNodes = [
   {
     "id": "002_MourningKingFightOutro",
     "name": "002_MourningKingFightOutro",
-    "displayName": "Mourning King Fight Outro",
+    "displayName": "Act 3: Last Mourning King Fight Ends",
     "kind": "item",
     "hash": "0x308e9221",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2938,13 +2985,13 @@ const missionNodes = [
   {
     "id": "ACT3_FertileGround1",
     "name": "ACT3_FertileGround1",
-    "displayName": "Act 3: Desert Tree Fertile Ground 1",
+    "displayName": "Act 3: Ahriman Fertile Ground 1",
     "kind": "item",
     "hash": "0x39b12c7e",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -2981,13 +3028,13 @@ const missionNodes = [
   {
     "id": "ACT3_FertileGround2",
     "name": "ACT3_FertileGround2",
-    "displayName": "Act 3: Desert Tree Fertile Ground 2",
+    "displayName": "Act 3: Ahriman Fertile Ground 2",
     "kind": "item",
     "hash": "0x39b12c7f",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3030,13 +3077,13 @@ const missionNodes = [
   {
     "id": "ACT3_FertileGround3",
     "name": "ACT3_FertileGround3",
-    "displayName": "Act 3: Desert Tree Fertile Ground 3",
+    "displayName": "Act 3: Ahriman Fertile Ground 3",
     "kind": "item",
     "hash": "0x39b12c80",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3079,13 +3126,13 @@ const missionNodes = [
   {
     "id": "ACT3_FertileGround4",
     "name": "ACT3_FertileGround4",
-    "displayName": "Act 3: Desert Tree Fertile Ground 4",
+    "displayName": "Act 3: Ahriman Fertile Ground 4 (Final Button Prompts)",
     "kind": "item",
     "hash": "0x39b12c81",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3120,7 +3167,12 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "land-state",
+            "target": "first level of corruption"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -3135,13 +3187,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_AhrimanWhisperings_180SecondsMark",
     "name": "ACT3_SE_AhrimanWhisperings_180SecondsMark",
-    "displayName": "Act 3: Ahriman Whisperings 180 Seconds Mark",
+    "displayName": "Act 3: Ahriman Whispers (After 180 Seconds)",
     "kind": "item",
     "hash": "0x64f9400d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3198,13 +3250,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_AhrimanWhisperings_DesertTree1",
     "name": "ACT3_SE_AhrimanWhisperings_DesertTree1",
-    "displayName": "Act 3: Ahriman Whispers (Desert Tree 1)",
+    "displayName": "Act 3: Ahriman Whispers Near Desert Tree 1",
     "kind": "item",
     "hash": "0x64f94f18",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3241,13 +3293,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_FakeCredits",
     "name": "ACT3_SE_FakeCredits",
-    "displayName": "Act 3: Fake Credits",
+    "displayName": "Act 3: Credits While Walking Out",
     "kind": "item",
     "hash": "0x0b9c8f85",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3284,13 +3336,13 @@ const missionNodes = [
   {
     "id": "ACT3_SE_FailsafeScenaricControl",
     "name": "ACT3_SE_FailsafeScenaricControl",
-    "displayName": "Act 3: Failsafe Scenaric Control",
+    "displayName": "Act 3: Failsafe for Player Control",
     "kind": "item",
     "hash": "0x2936ad95",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT3"
     ],
@@ -3562,7 +3614,7 @@ const missionNodes = [
   {
     "id": "X6_FirstTimeHealing",
     "name": "X6_FirstTimeHealing",
-    "displayName": "First Time Healing Any Fertile Ground",
+    "displayName": "First Healing of the Game",
     "kind": "item",
     "hash": "0x534eedd1",
     "type": "MissionItemList",
@@ -3622,7 +3674,7 @@ const missionNodes = [
   {
     "id": "X6_NotFirstTimeHealing",
     "name": "X6_NotFirstTimeHealing",
-    "displayName": "Subsequent Healing Any Fertile Ground",
+    "displayName": "Later Healings in the Four Entrance Areas",
     "kind": "item",
     "hash": "0x534eedd2",
     "type": "MissionItemList",
@@ -3670,7 +3722,7 @@ const missionNodes = [
   {
     "id": "Vision Manager",
     "name": "Vision Manager",
-    "displayName": "Vision Manager",
+    "displayName": "Black Gate Vision Checks",
     "kind": "item",
     "hash": "0x854bc004",
     "type": "MissionItemList",
@@ -3703,13 +3755,13 @@ const missionNodes = [
   {
     "id": "ACT2_ActivateElikaAbilities",
     "name": "ACT2_ActivateElikaAbilities",
-    "displayName": "Act 2: Activate Elika Abilities",
+    "displayName": "Act 2: All of Elika's Moves Unlocked",
     "kind": "item",
     "hash": "0x64c41815",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT2"
     ],
@@ -3740,13 +3792,13 @@ const missionNodes = [
   {
     "id": "ACT2_OrmazhdPortal",
     "name": "ACT2_OrmazhdPortal",
-    "displayName": "Act 2: Ormazhd Portal",
+    "displayName": "Act 2: Enter the White Door (Ends Act 2)",
     "kind": "item",
     "hash": "0x22528004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT2"
     ],
@@ -3798,7 +3850,7 @@ const missionNodes = [
   {
     "id": "CINE_BlackGate",
     "name": "CINE_BlackGate",
-    "displayName": "Cutscene: Black Gate",
+    "displayName": "Black Gate Visions",
     "kind": "item",
     "hash": "0x5de7811f",
     "type": "MissionItemList",
@@ -3841,13 +3893,13 @@ const missionNodes = [
   {
     "id": "ACT2_HealedWorldODD",
     "name": "ACT2_HealedWorldODD",
-    "displayName": "Act 2: Healed World Dialogue",
+    "displayName": "Act 2: Dialogue About the Healed World",
     "kind": "item",
     "hash": "0x7ddc2dfe",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT2"
     ],
@@ -3884,7 +3936,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT2"
     ],
@@ -3908,7 +3960,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -3922,13 +3978,13 @@ const missionNodes = [
   {
     "id": "ACT2_OrmazhdGlowingDoor",
     "name": "ACT2_OrmazhdGlowingDoor",
-    "displayName": "Act 2: Ormazhd Glowing Door",
+    "displayName": "Act 2: White Door Lights Up",
     "kind": "item",
     "hash": "0xa70582db",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ACT2"
     ],
@@ -3959,7 +4015,7 @@ const missionNodes = [
   {
     "id": "POWERS",
     "name": "POWERS",
-    "displayName": "Power Plates",
+    "displayName": "Power Plate Tutorials",
     "kind": "item",
     "hash": "0x49ad8022",
     "type": "MissionItemList",
@@ -3994,7 +4050,7 @@ const missionNodes = [
   {
     "id": "VINES",
     "name": "VINES",
-    "displayName": "Vines Traversal",
+    "displayName": "Vines Tutorials",
     "kind": "item",
     "hash": "0x49ad800b",
     "type": "MissionItemList",
@@ -4072,7 +4128,7 @@ const missionNodes = [
   {
     "id": "SLIDES",
     "name": "SLIDES",
-    "displayName": "Slides",
+    "displayName": "Slide Tutorials",
     "kind": "item",
     "hash": "0x49ad800a",
     "type": "MissionItemList",
@@ -4133,7 +4189,7 @@ const missionNodes = [
   {
     "id": "ROOFING",
     "name": "ROOFING",
-    "displayName": "Ceiling Running (Roofing)",
+    "displayName": "Ceiling Run Tutorials",
     "kind": "item",
     "hash": "0x49ad8009",
     "type": "MissionItemList",
@@ -4205,7 +4261,7 @@ const missionNodes = [
   {
     "id": "POLE",
     "name": "POLE",
-    "displayName": "Poles",
+    "displayName": "Pole Tutorials",
     "kind": "item",
     "hash": "0x49ad8008",
     "type": "MissionItemList",
@@ -4259,7 +4315,7 @@ const missionNodes = [
   {
     "id": "GRIPS",
     "name": "GRIPS",
-    "displayName": "Wall Grips & Grip Falls",
+    "displayName": "Ring and Grip Fall Tutorials",
     "kind": "item",
     "hash": "0x49ad8007",
     "type": "MissionItemList",
@@ -4324,7 +4380,7 @@ const missionNodes = [
   {
     "id": "FERTILEGROUND",
     "name": "FERTILEGROUND",
-    "displayName": "Fertile Grounds",
+    "displayName": "Healing Tutorials",
     "kind": "item",
     "hash": "0x49ad8006",
     "type": "MissionItemList",
@@ -4372,7 +4428,7 @@ const missionNodes = [
   {
     "id": "COMPASS",
     "name": "COMPASS",
-    "displayName": "Elika's Compass",
+    "displayName": "Compass Tutorials",
     "kind": "item",
     "hash": "0x49ad957d",
     "type": "MissionItemList",
@@ -4430,7 +4486,7 @@ const missionNodes = [
   {
     "id": "BEAM",
     "name": "BEAM",
-    "displayName": "Beams",
+    "displayName": "Beam Tutorials",
     "kind": "item",
     "hash": "0x49ad8002",
     "type": "MissionItemList",
@@ -4488,13 +4544,13 @@ const missionNodes = [
   {
     "id": "JCT1_LeapOfFaith",
     "name": "JCT1_LeapOfFaith",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Leap Of Faith",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Elika Saves the Prince Tutorial",
     "kind": "item",
     "hash": "0x4e692d3e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4531,13 +4587,13 @@ const missionNodes = [
   {
     "id": "OB6_Gripfall",
     "name": "OB6_Gripfall",
-    "displayName": "Cauldron: Grip Fall",
+    "displayName": "Cauldron: Grip Fall Tutorial",
     "kind": "item",
     "hash": "0x38550fbe",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4574,13 +4630,13 @@ const missionNodes = [
   {
     "id": "HC6_Attack",
     "name": "HC6_Attack",
-    "displayName": "Cavern: Attack",
+    "displayName": "Cavern: Sword Swing Tutorial (Cut a Weak Spot)",
     "kind": "item",
     "hash": "0x3922f9d0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4617,7 +4673,7 @@ const missionNodes = [
   {
     "id": "CANYON_TEMPLE",
     "name": "CANYON_TEMPLE",
-    "displayName": "Canyon Temple",
+    "displayName": "Canyon and Temple Tutorials",
     "kind": "item",
     "hash": "0x49ad8001",
     "type": "MissionItemList",
@@ -4680,13 +4736,13 @@ const missionNodes = [
   {
     "id": "JCT1_Cracks4",
     "name": "JCT1_Cracks4",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks 4",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks Tutorial 4",
     "kind": "item",
     "hash": "0x4e693ab9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4723,13 +4779,13 @@ const missionNodes = [
   {
     "id": "JCT1_Cracks5",
     "name": "JCT1_Cracks5",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks 5",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks Tutorial 5",
     "kind": "item",
     "hash": "0x72008467",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4766,13 +4822,13 @@ const missionNodes = [
   {
     "id": "ALL_NoDestination",
     "name": "ALL_NoDestination",
-    "displayName": "Global: No Destination Set",
+    "displayName": "Tutorial: Compass Used With No Destination",
     "kind": "item",
     "hash": "0x764dcde2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4809,13 +4865,13 @@ const missionNodes = [
   {
     "id": "RC6_Gripfall2",
     "name": "RC6_Gripfall2",
-    "displayName": "King's Gate: Grip Fall 2",
+    "displayName": "King's Gate: Grip Fall Tutorial 2",
     "kind": "item",
     "hash": "0x38d44007",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4852,13 +4908,13 @@ const missionNodes = [
   {
     "id": "RC6_Gripfall3",
     "name": "RC6_Gripfall3",
-    "displayName": "King's Gate: Grip Fall 3",
+    "displayName": "King's Gate: Grip Fall Tutorial 3",
     "kind": "item",
     "hash": "0x38d44008",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -4895,7 +4951,7 @@ const missionNodes = [
   {
     "id": "COOP",
     "name": "COOP",
-    "displayName": "Co-op Acrobatic Actions",
+    "displayName": "Double Jump Tutorials",
     "kind": "item",
     "hash": "0x49ad8004",
     "type": "MissionItemList",
@@ -4958,7 +5014,7 @@ const missionNodes = [
   {
     "id": "COLUMN",
     "name": "COLUMN",
-    "displayName": "Columns",
+    "displayName": "Column Tutorials",
     "kind": "item",
     "hash": "0x49ad8003",
     "type": "MissionItemList",
@@ -5046,7 +5102,7 @@ const missionNodes = [
   {
     "id": "CRACKS",
     "name": "CRACKS",
-    "displayName": "Wall Cracks",
+    "displayName": "Wall Crack Tutorials",
     "kind": "item",
     "hash": "0x49ad8005",
     "type": "MissionItemList",
@@ -5102,13 +5158,13 @@ const missionNodes = [
   {
     "id": "RC6_Gripfall",
     "name": "RC6_Gripfall",
-    "displayName": "King's Gate: Grip Fall",
+    "displayName": "King's Gate: Grip Fall Tutorial",
     "kind": "item",
     "hash": "0x57704004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5145,13 +5201,13 @@ const missionNodes = [
   {
     "id": "DE3_ODD2",
     "name": "DE3_ODD2",
-    "displayName": "Temple Grounds: Dialogue 2",
+    "displayName": "Temple Grounds: Talk to Elika Tutorial 2",
     "kind": "item",
     "hash": "0x674149c3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5198,7 +5254,7 @@ const missionNodes = [
   {
     "id": "AfterHealMap_CollectSparkles",
     "name": "AfterHealMap_CollectSparkles",
-    "displayName": "Post-Heal Map: Collect Light Seeds",
+    "displayName": "After Healing: Collect Light Seeds Tutorials",
     "kind": "item",
     "hash": "0xb5204320",
     "type": "MissionItemList",
@@ -5247,13 +5303,13 @@ const missionNodes = [
   {
     "id": "TEM_BuyPower3",
     "name": "TEM_BuyPower3",
-    "displayName": "Temple: Unlock 3rd Power",
+    "displayName": "Temple Grounds: First Power Tutorial",
     "kind": "item",
     "hash": "0x6a3dc214",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5284,13 +5340,13 @@ const missionNodes = [
   {
     "id": "ALL_BuyPower_Warp",
     "name": "ALL_BuyPower_Warp",
-    "displayName": "Global: Warp on Power Unlock",
+    "displayName": "Tutorial: Enough Light Seeds for a New Power",
     "kind": "item",
     "hash": "0x6901c118",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5327,7 +5383,7 @@ const missionNodes = [
   {
     "id": "PUZZLES",
     "name": "PUZZLES",
-    "displayName": "Puzzles",
+    "displayName": "Puzzle Hint Tutorials (Talk to Elika)",
     "kind": "item",
     "hash": "0x6cccc034",
     "type": "MissionItemList",
@@ -5370,13 +5426,13 @@ const missionNodes = [
   {
     "id": "JCT3_Cracks3",
     "name": "JCT3_Cracks3",
-    "displayName": "Junction 3 (Palace / City / Desert): Wall Cracks 3",
+    "displayName": "Junction 3 (Palace / City / Desert): Wall Cracks Tutorial 3",
     "kind": "item",
     "hash": "0x74bfd28d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5423,13 +5479,13 @@ const missionNodes = [
   {
     "id": "JCT1_BeamAbove",
     "name": "JCT1_BeamAbove",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Beam Above",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Beam Above Tutorial",
     "kind": "item",
     "hash": "0x720083b0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5471,13 +5527,13 @@ const missionNodes = [
   {
     "id": "OB6_BeamAbove",
     "name": "OB6_BeamAbove",
-    "displayName": "Cauldron: Beam Above",
+    "displayName": "Cauldron: Beam Above Tutorial",
     "kind": "item",
     "hash": "0x500867c7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5519,13 +5575,13 @@ const missionNodes = [
   {
     "id": "JCT2_Cracks",
     "name": "JCT2_Cracks",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Wall Cracks",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Wall Cracks Tutorial",
     "kind": "item",
     "hash": "0x73448c43",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5572,13 +5628,13 @@ const missionNodes = [
   {
     "id": "JCT1_Cracks3",
     "name": "JCT1_Cracks3",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks 3",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks Tutorial 3",
     "kind": "item",
     "hash": "0x72008096",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5625,13 +5681,13 @@ const missionNodes = [
   {
     "id": "ALL_SpeedKill",
     "name": "ALL_SpeedKill",
-    "displayName": "Global: Speed Kill",
+    "displayName": "Tutorial: Speed Kill",
     "kind": "item",
     "hash": "0xb6e008a5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5673,13 +5729,13 @@ const missionNodes = [
   {
     "id": "ALL_ODD_LEARN",
     "name": "ALL_ODD_LEARN",
-    "displayName": "Global: Dialogue Tutorial",
+    "displayName": "Tutorial: How to Talk to Elika",
     "kind": "item",
     "hash": "0xc7ec802a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AcrobaticTutorials"
     ],
@@ -5710,7 +5766,7 @@ const missionNodes = [
   {
     "id": "AfterHealMap_SetDestination",
     "name": "AfterHealMap_SetDestination",
-    "displayName": "Post-Heal Map: Set Destination",
+    "displayName": "After Healing: Set Destination Tutorials",
     "kind": "item",
     "hash": "0xe6354024",
     "type": "MissionItemList",
@@ -5817,13 +5873,13 @@ const missionNodes = [
   {
     "id": "HC1_ObjPlatform_FirstTime_Healed",
     "name": "HC1_ObjPlatform_FirstTime_Healed",
-    "displayName": "Spire of Dreams: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Spire of Dreams: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x1310cace",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -5917,13 +5973,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_FirstTime_Healed",
     "name": "HC2_ObjPlatform_FirstTime_Healed",
-    "displayName": "Royal Gardens: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x1cea8014",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6059,13 +6115,13 @@ const missionNodes = [
   {
     "id": "HC6_ObjPlatform_FirstTime_Healed",
     "name": "HC6_ObjPlatform_FirstTime_Healed",
-    "displayName": "Cavern: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Cavern: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x2d70c797",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6102,13 +6158,13 @@ const missionNodes = [
   {
     "id": "HC3_LairDone",
     "name": "HC3_LairDone",
-    "displayName": "Palace Rooms (Concubine Lair): Lair Done",
+    "displayName": "Palace Rooms (Concubine Lair): After the Fight",
     "kind": "item",
     "hash": "0x2db9402e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6188,13 +6244,13 @@ const missionNodes = [
   {
     "id": "HC5_ObjPlatform_FirstTime_Healed",
     "name": "HC5_ObjPlatform_FirstTime_Healed",
-    "displayName": "Royal Spire: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Royal Spire: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x46d94090",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6287,13 +6343,13 @@ const missionNodes = [
   {
     "id": "HC4_ObjPlatform_FirstTime_Healed",
     "name": "HC4_ObjPlatform_FirstTime_Healed",
-    "displayName": "Coronation Hall: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Coronation Hall: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x50673f9d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6330,13 +6386,13 @@ const missionNodes = [
   {
     "id": "HC4_CIN_ReturnToBlackGate",
     "name": "HC4_CIN_ReturnToBlackGate",
-    "displayName": "Coronation Hall: Cutscene: Return To Black Gate",
+    "displayName": "Coronation Hall: Back at the Black Gate After the Lair (Cutscene)",
     "kind": "item",
     "hash": "0x56ca9ff2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6373,7 +6429,7 @@ const missionNodes = [
   {
     "id": "HC_ArrivingInHC",
     "name": "HC_ArrivingInHC",
-    "displayName": "Palace: First Arrival",
+    "displayName": "Palace: First Arrival in the Region",
     "kind": "item",
     "hash": "0xa27ed61a",
     "type": "MissionItemList",
@@ -6426,7 +6482,7 @@ const missionNodes = [
   {
     "id": "HC_ReturnInHC",
     "name": "HC_ReturnInHC",
-    "displayName": "Palace: Return Arrival",
+    "displayName": "Palace: Return to the Region",
     "kind": "item",
     "hash": "0xa27ed61b",
     "type": "MissionItemList",
@@ -6460,13 +6516,13 @@ const missionNodes = [
   {
     "id": "HC4_BG_Unlocked",
     "name": "HC4_BG_Unlocked",
-    "displayName": "Coronation Hall: Black Gate Unlocked",
+    "displayName": "Coronation Hall: Arrive at the Unlocked Black Gate",
     "kind": "item",
     "hash": "0x7b8b9267",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6496,7 +6552,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -6510,13 +6570,13 @@ const missionNodes = [
   {
     "id": "HC1_ElevatorUnblock_001",
     "name": "HC1_ElevatorUnblock_001",
-    "displayName": "Spire of Dreams: Elevator Unblock 1",
+    "displayName": "Spire of Dreams: Elevator Safety Reset 1",
     "kind": "item",
     "hash": "0x81791ee7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6553,13 +6613,13 @@ const missionNodes = [
   {
     "id": "HC34_PicDestruction",
     "name": "HC34_PicDestruction",
-    "displayName": "Palace Rooms <-> Coronation Hall: Picture Destruction",
+    "displayName": "Palace Rooms <-> Coronation Hall: Path Breaks",
     "kind": "item",
     "hash": "0x9e84c21b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6590,13 +6650,13 @@ const missionNodes = [
   {
     "id": "HC4_DeactivateAfterBlackGateODD",
     "name": "HC4_DeactivateAfterBlackGateODD",
-    "displayName": "Coronation Hall: Deactivate After Black Gate Dialogue",
+    "displayName": "Coronation Hall: First Black Gate Dialogue Switched Off",
     "kind": "item",
     "hash": "0xdefccd60",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HighCastle"
     ],
@@ -6673,13 +6733,13 @@ const missionNodes = [
   {
     "id": "LR1_ObjPlatform_FirstTime_Healed",
     "name": "LR1_ObjPlatform_FirstTime_Healed",
-    "displayName": "Tower of Ormazd: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Tower of Ormazd: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x0d41d0e1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -6814,13 +6874,13 @@ const missionNodes = [
   {
     "id": "LR6_ObjPlatform_FirstTime_Healed",
     "name": "LR6_ObjPlatform_FirstTime_Healed",
-    "displayName": "City Gate: Fertile Ground Platform (First Time Healed)",
+    "displayName": "City Gate: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x20da4654",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -6893,13 +6953,13 @@ const missionNodes = [
   {
     "id": "LR4_ObjPlatform_FirstTimeHealed",
     "name": "LR4_ObjPlatform_FirstTimeHealed",
-    "displayName": "Queen's Tower: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Queen's Tower: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x3c37807b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -6982,13 +7042,13 @@ const missionNodes = [
   {
     "id": "LR2_ObjPlatform_FirstTimeHealed",
     "name": "LR2_ObjPlatform_FirstTimeHealed",
-    "displayName": "Tower of Ahriman: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Tower of Ahriman: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x3e11c016",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -7064,13 +7124,13 @@ const missionNodes = [
   {
     "id": "LR5_ObjPlatform_FirstTime_Healed",
     "name": "LR5_ObjPlatform_FirstTime_Healed",
-    "displayName": "City of Light: Fertile Ground Platform (First Time Healed)",
+    "displayName": "City of Light: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x45628004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -7107,7 +7167,7 @@ const missionNodes = [
   {
     "id": "LR_1stArriveInCirculation",
     "name": "LR_1stArriveInCirculation",
-    "displayName": "City: First Arrival in Circulation",
+    "displayName": "City: First Arrival in the Region",
     "kind": "item",
     "hash": "0x5b73c005",
     "type": "MissionItemList",
@@ -7153,13 +7213,13 @@ const missionNodes = [
   {
     "id": "LR2_ReInitPuzzle",
     "name": "LR2_ReInitPuzzle",
-    "displayName": "Tower of Ahriman: Re Init Puzzle",
+    "displayName": "Tower of Ahriman: Reset the Puzzle",
     "kind": "item",
     "hash": "0xb28549ef",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -7196,13 +7256,13 @@ const missionNodes = [
   {
     "id": "LR5_BG_Unlocked",
     "name": "LR5_BG_Unlocked",
-    "displayName": "City of Light: Black Gate Unlocked",
+    "displayName": "City of Light: Arrive at the Unlocked Black Gate",
     "kind": "item",
     "hash": "0x7b841e52",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -7232,7 +7292,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -7246,7 +7310,7 @@ const missionNodes = [
   {
     "id": "CIN_1stArrive_in_Circulation",
     "name": "CIN_1stArrive_in_Circulation",
-    "displayName": "Cutscene: First Arrival in Circulation",
+    "displayName": "City: First Arrival in the Region (Cutscenes)",
     "kind": "item",
     "hash": "0xa7876a41",
     "type": "MissionItemList",
@@ -7292,13 +7356,13 @@ const missionNodes = [
   {
     "id": "LR5_DeactivateAfterBlackGateODD",
     "name": "LR5_DeactivateAfterBlackGateODD",
-    "displayName": "City of Light: Deactivate After Black Gate Dialogue",
+    "displayName": "City of Light: First Black Gate Dialogue Switched Off",
     "kind": "item",
     "hash": "0xdeeffd31",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LavaRift"
     ],
@@ -7376,13 +7440,13 @@ const missionNodes = [
   {
     "id": "OB1_ObjPlatform_FirstTime_Healed",
     "name": "OB1_ObjPlatform_FirstTime_Healed",
-    "displayName": "Machinery Ground: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Machinery Ground: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x07c1406e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -7472,13 +7536,13 @@ const missionNodes = [
   {
     "id": "OB2_ObjPlatform_FirstTime_Healed",
     "name": "OB2_ObjPlatform_FirstTime_Healed",
-    "displayName": "Heaven's Stair: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Heaven's Stair: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x16e74068",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -7648,13 +7712,13 @@ const missionNodes = [
   {
     "id": "OB5_ObjPlatform_FirstTime_Healed",
     "name": "OB5_ObjPlatform_FirstTime_Healed",
-    "displayName": "Reservoir: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Reservoir: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x23ee80a6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -7691,13 +7755,13 @@ const missionNodes = [
   {
     "id": "OB6_ObjPlatform_FirstTime_Healed",
     "name": "OB6_ObjPlatform_FirstTime_Healed",
-    "displayName": "Cauldron: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Cauldron: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x23ee80a7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -7783,13 +7847,13 @@ const missionNodes = [
   {
     "id": "OB4_ObjPlatform_FirstTime_Healed",
     "name": "OB4_ObjPlatform_FirstTime_Healed",
-    "displayName": "Construction Yard: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Construction Yard: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x40138a35",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -7826,13 +7890,13 @@ const missionNodes = [
   {
     "id": "OB2_CIN_013_ReturningToTheBlackGate",
     "name": "OB2_CIN_013_ReturningToTheBlackGate",
-    "displayName": "Heaven's Stair: Cutscene - Return to Black Gate",
+    "displayName": "Heaven's Stair: Back at the Black Gate After the Lair (Cutscene)",
     "kind": "item",
     "hash": "0x573800f6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -7864,7 +7928,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "OB2_TRIGGER_Checkpoint_012"
           }
         ]
@@ -7875,7 +7939,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB2_TRIGGER_Checkpoint_012"
           }
         ]
@@ -7892,7 +7956,7 @@ const missionNodes = [
   {
     "id": "OB_FirstTimeInOB",
     "name": "OB_FirstTimeInOB",
-    "displayName": "Vale: First Arrival",
+    "displayName": "Vale: First Arrival in the Region",
     "kind": "item",
     "hash": "0x9c8a5797",
     "type": "MissionItemList",
@@ -7945,7 +8009,7 @@ const missionNodes = [
   {
     "id": "OB_ReturnInOB",
     "name": "OB_ReturnInOB",
-    "displayName": "Vale: Return Arrival",
+    "displayName": "Vale: Return to the Region",
     "kind": "item",
     "hash": "0x9c8a5798",
     "type": "MissionItemList",
@@ -7996,13 +8060,13 @@ const missionNodes = [
   {
     "id": "OB2_BG_Unlocked",
     "name": "OB2_BG_Unlocked",
-    "displayName": "Heaven's Stair: Black Gate Unlocked",
+    "displayName": "Heaven's Stair: Arrive at the Unlocked Black Gate",
     "kind": "item",
     "hash": "0x7b8b926c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -8032,7 +8096,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -8046,13 +8114,13 @@ const missionNodes = [
   {
     "id": "OB2_DeactivateAfterBlackGateODD",
     "name": "OB2_DeactivateAfterBlackGateODD",
-    "displayName": "Heaven's Stair: Deactivate After Black Gate Dialogue",
+    "displayName": "Heaven's Stair: First Black Gate Dialogue Switched Off",
     "kind": "item",
     "hash": "0xdefce1fe",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Observatory"
     ],
@@ -8083,13 +8151,13 @@ const missionNodes = [
   {
     "id": "RC1_ObjPlatform_FirstTime_Healed",
     "name": "RC1_ObjPlatform_FirstTime_Healed",
-    "displayName": "Windmills: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Windmills: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x175f4011",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8237,13 +8305,13 @@ const missionNodes = [
   {
     "id": "RC2_ObjPlatform_FirstTime_Healed",
     "name": "RC2_ObjPlatform_FirstTime_Healed",
-    "displayName": "Martyr's Tower: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Martyr's Tower: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x1c405e13",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8325,7 +8393,7 @@ const missionNodes = [
   {
     "id": "RC_SE_FirstTimeInCirculation",
     "name": "RC_SE_FirstTimeInCirculation",
-    "displayName": "Citadel (Hunter Region): First Arrival in Circulation",
+    "displayName": "Citadel: First Arrival in the Region",
     "kind": "item",
     "hash": "0x5251cc30",
     "type": "MissionItemList",
@@ -8466,13 +8534,13 @@ const missionNodes = [
   {
     "id": "RC1_CIN_008_ReturningToTheBlackGate",
     "name": "RC1_CIN_008_ReturningToTheBlackGate",
-    "displayName": "Windmills: Cutscene - Return to Black Gate",
+    "displayName": "Windmills: Back at the Black Gate After the Lair (Cutscene)",
     "kind": "item",
     "hash": "0x55c52545",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8556,13 +8624,13 @@ const missionNodes = [
   {
     "id": "RC4_ObjPlatform_FirstTime_Healed",
     "name": "RC4_ObjPlatform_FirstTime_Healed",
-    "displayName": "Marshalling Ground: Fertile Ground Platform (First Time Healed)",
+    "displayName": "Marshalling Ground: Arrive at Fertile Ground Platform (First Time After Healing)",
     "kind": "item",
     "hash": "0x2df94004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8599,13 +8667,13 @@ const missionNodes = [
   {
     "id": "RC1_BG_Unlocked",
     "name": "RC1_BG_Unlocked",
-    "displayName": "Windmills: Black Gate Unlocked",
+    "displayName": "Windmills: Arrive at the Unlocked Black Gate",
     "kind": "item",
     "hash": "0x7b8b9271",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8635,7 +8703,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -8649,13 +8721,13 @@ const missionNodes = [
   {
     "id": "RC6_PostHeal_Trigger",
     "name": "RC6_PostHeal_Trigger",
-    "displayName": "King's Gate: Post Heal Trigger",
+    "displayName": "King's Gate: Gate Opens After Healing",
     "kind": "item",
     "hash": "0x2e02c00d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8685,7 +8757,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -8705,7 +8781,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8736,13 +8812,13 @@ const missionNodes = [
   {
     "id": "RC_CloseBlackGateODD",
     "name": "RC_CloseBlackGateODD",
-    "displayName": "Citadel: Black Gate Closed Dialogue",
+    "displayName": "Citadel: First Black Gate Dialogue Switched Off",
     "kind": "item",
     "hash": "0x63f30c53",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RuinedCity"
     ],
@@ -8773,13 +8849,13 @@ const missionNodes = [
   {
     "id": "MourningKingFight_2ndPower",
     "name": "MourningKingFight_2ndPower",
-    "displayName": "Inner Temple: Mourning King Fight (2nd Power)",
+    "displayName": "Temple: Mourning King Fight Before the 2nd Power (Dad 2)",
     "kind": "item",
     "hash": "0x24c3ce69",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -8822,13 +8898,13 @@ const missionNodes = [
   {
     "id": "MourningKingFight_4thPower",
     "name": "MourningKingFight_4thPower",
-    "displayName": "Inner Temple: Mourning King Fight (4th Power)",
+    "displayName": "Temple: Mourning King Fight Before the 4th Power (Dad 3)",
     "kind": "item",
     "hash": "0x24c3ce6a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -8863,7 +8939,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -8878,13 +8958,13 @@ const missionNodes = [
   {
     "id": "Vision 4",
     "name": "Vision 4",
-    "displayName": "Vision 4 (Mourning King)",
+    "displayName": "Temple: Vision After the 4th Power (Cutscene)",
     "kind": "item",
     "hash": "0x775f4045",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -8936,13 +9016,13 @@ const missionNodes = [
   {
     "id": "DE2_SCE_CIN_CorruptedIntro_OA_012",
     "name": "DE2_SCE_CIN_CorruptedIntro_OA_012",
-    "displayName": "The Desert: Cutscene - Corruption Intro",
+    "displayName": "Desert: First Look at the Corrupted Desert (Cutscene)",
     "kind": "item",
     "hash": "0x5289401e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -8966,7 +9046,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -8980,13 +9064,13 @@ const missionNodes = [
   {
     "id": "DE3C_SCE_CIN_MK1_Encounter_OA_004",
     "name": "DE3C_SCE_CIN_MK1_Encounter_OA_004",
-    "displayName": "Inner Temple: Cutscene - Mourning King Encounter 1",
+    "displayName": "Temple: Mourning King Scene After the 1st Power (Cutscene)",
     "kind": "item",
     "hash": "0x52894598",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9016,7 +9100,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9030,13 +9118,13 @@ const missionNodes = [
   {
     "id": "DE3C_SCE_CIN_MK3",
     "name": "DE3C_SCE_CIN_MK3",
-    "displayName": "Inner Temple: Cutscene - Mourning King Encounter 3",
+    "displayName": "Temple: Mourning King Scene Before the 3rd Power (Cutscene)",
     "kind": "item",
     "hash": "0x5333c03e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9066,7 +9154,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9080,13 +9172,13 @@ const missionNodes = [
   {
     "id": "DE3_SCE_CIN_002_PowerIntro",
     "name": "DE3_SCE_CIN_002_PowerIntro",
-    "displayName": "Temple Grounds: Cutscene - Power Intro",
+    "displayName": "Temple Grounds: Introduction to Powers (Cutscene)",
     "kind": "item",
     "hash": "0x51208082",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9116,7 +9208,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9130,13 +9226,13 @@ const missionNodes = [
   {
     "id": "DE3_SCE_SE_015_FirstTimeReturnToTemple",
     "name": "DE3_SCE_SE_015_FirstTimeReturnToTemple",
-    "displayName": "Temple Grounds: First Time Return to Temple",
+    "displayName": "Temple Grounds: First Return to the Temple",
     "kind": "item",
     "hash": "0x5120807a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9173,13 +9269,13 @@ const missionNodes = [
   {
     "id": "DE3C_SCE_SE_PowerAfterFirstKingEncounter_OA_018",
     "name": "DE3C_SCE_SE_PowerAfterFirstKingEncounter_OA_018",
-    "displayName": "Inner Temple: Power Plate After King Encounter 1",
+    "displayName": "Temple: After the 1st Mourning King Scene",
     "kind": "item",
     "hash": "0x512080a4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9216,13 +9312,13 @@ const missionNodes = [
   {
     "id": "PowerTutorial_Dash",
     "name": "PowerTutorial_Dash",
-    "displayName": "Power Tutorial: Step of Ormazd (Green Plate)",
+    "displayName": "Power Tutorial: Breath of Ormazd (Green Plate)",
     "kind": "item",
     "hash": "0x22fd071d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "Desert"
     ],
@@ -9259,7 +9355,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "Desert"
     ],
@@ -9296,7 +9392,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "Desert"
     ],
@@ -9327,13 +9423,13 @@ const missionNodes = [
   {
     "id": "PowerTutorial_Rebound",
     "name": "PowerTutorial_Rebound",
-    "displayName": "Power Tutorial: Breath of Ormazd (Red Plate)",
+    "displayName": "Power Tutorial: Step of Ormazd (Red Plate)",
     "kind": "item",
     "hash": "0x22fd071f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "Desert"
     ],
@@ -9364,13 +9460,13 @@ const missionNodes = [
   {
     "id": "DE3C_MK4thFight_LDD",
     "name": "DE3C_MK4thFight_LDD",
-    "displayName": "Inner Temple: Mourning King 4th Fight",
+    "displayName": "Temple: Mourning King Fight Dialogue (4th Power)",
     "kind": "item",
     "hash": "0x751a41e6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9412,13 +9508,13 @@ const missionNodes = [
   {
     "id": "Vision 2",
     "name": "Vision 2",
-    "displayName": "Vision 2 (Concubine / Royal Gardens)",
+    "displayName": "Temple: Vision After the 2nd Power (Cutscene)",
     "kind": "item",
     "hash": "0x775f400f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9448,7 +9544,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9462,13 +9562,13 @@ const missionNodes = [
   {
     "id": "Vision3",
     "name": "Vision3",
-    "displayName": "Vision 3 (Warrior / City of Light)",
+    "displayName": "Temple: Vision After the 3rd Power (Cutscene)",
     "kind": "item",
     "hash": "0x775f4040",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9498,7 +9598,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9512,13 +9616,13 @@ const missionNodes = [
   {
     "id": "DE3C_MK2ndFight_LDD",
     "name": "DE3C_MK2ndFight_LDD",
-    "displayName": "Inner Temple: Mourning King 2nd Fight",
+    "displayName": "Temple: Mourning King Fight Dialogue (2nd Power)",
     "kind": "item",
     "hash": "0x6cd9c34c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9560,13 +9664,13 @@ const missionNodes = [
   {
     "id": "VO_SCR_DE_DE3_016",
     "name": "VO_SCR_DE_DE3_016",
-    "displayName": "Temple Grounds: Voiceover 16",
+    "displayName": "Desert: Dialogue When There Are Enough Light Seeds",
     "kind": "item",
     "hash": "0x7fbb0022",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9597,13 +9701,13 @@ const missionNodes = [
   {
     "id": "PowerTutorialLDD",
     "name": "PowerTutorialLDD",
-    "displayName": "Power Tutorial Script",
+    "displayName": "Power Tutorials: Elika's Dialogue",
     "kind": "item",
     "hash": "0xa655c92a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "Desert"
     ],
@@ -9652,13 +9756,13 @@ const missionNodes = [
   {
     "id": "PowerTutorialLDD_VariableHolder",
     "name": "PowerTutorialLDD_VariableHolder",
-    "displayName": "Power Tutorial Variable Holder",
+    "displayName": "Power Tutorials: Dialogue Counter",
     "kind": "item",
     "hash": "0xe32e004c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Desert"
     ],
@@ -9689,13 +9793,13 @@ const missionNodes = [
   {
     "id": "RC6_CIN_FirstTimeHealing",
     "name": "RC6_CIN_FirstTimeHealing",
-    "displayName": "King's Gate: Cutscene: First Time Healing",
+    "displayName": "King's Gate: Fertile Ground (First Healing of the Game)",
     "kind": "item",
     "hash": "0x585cc001",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_FirstTimeHealing"
     ],
@@ -9729,7 +9833,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "RC6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9745,13 +9857,13 @@ const missionNodes = [
   {
     "id": "HC6_CIN_FirstTimeHealing",
     "name": "HC6_CIN_FirstTimeHealing",
-    "displayName": "Cavern: Cutscene: First Time Healing",
+    "displayName": "Cavern: Fertile Ground (First Healing of the Game)",
     "kind": "item",
     "hash": "0x92cd50d2",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_FirstTimeHealing"
     ],
@@ -9785,7 +9897,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "HC6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9801,13 +9921,13 @@ const missionNodes = [
   {
     "id": "LR6_CIN_FirstTimeHealing",
     "name": "LR6_CIN_FirstTimeHealing",
-    "displayName": "City Gate: Cutscene: First Time Healing",
+    "displayName": "City Gate: Fertile Ground (First Healing of the Game)",
     "kind": "item",
     "hash": "0x972c6338",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_FirstTimeHealing"
     ],
@@ -9841,7 +9961,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "LR6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9857,13 +9985,13 @@ const missionNodes = [
   {
     "id": "OB6_CIN_FirstTimeHealing",
     "name": "OB6_CIN_FirstTimeHealing",
-    "displayName": "Cauldron: Cutscene: First Time Healing",
+    "displayName": "Cauldron: Fertile Ground (First Healing of the Game)",
     "kind": "item",
     "hash": "0x85a59926",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_FirstTimeHealing"
     ],
@@ -9897,7 +10025,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "OB6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9913,13 +10049,13 @@ const missionNodes = [
   {
     "id": "RC6_CIN_NotFirstTimeHealing",
     "name": "RC6_CIN_NotFirstTimeHealing",
-    "displayName": "King's Gate: Cutscene: Not First Time Healing",
+    "displayName": "King's Gate: Fertile Ground (Another Area Healed Before)",
     "kind": "item",
     "hash": "0x58900aba",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_NotFirstTimeHealing"
     ],
@@ -9953,7 +10089,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "RC6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -9969,13 +10113,13 @@ const missionNodes = [
   {
     "id": "X6_AllBubblesHealed",
     "name": "X6_AllBubblesHealed",
-    "displayName": "All 4 Fertile Grounds Healed",
+    "displayName": "All Four Entrance Areas Healed",
     "kind": "item",
     "hash": "0x534eedfe",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_NotFirstTimeHealing"
     ],
@@ -10006,13 +10150,13 @@ const missionNodes = [
   {
     "id": "LR6_CIN_NotFirstTimeHealing",
     "name": "LR6_CIN_NotFirstTimeHealing",
-    "displayName": "City Gate: Cutscene: Not First Time Healing",
+    "displayName": "City Gate: Fertile Ground (Another Area Healed Before)",
     "kind": "item",
     "hash": "0x97c1dd43",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_NotFirstTimeHealing"
     ],
@@ -10046,7 +10190,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "LR6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -10062,13 +10214,13 @@ const missionNodes = [
   {
     "id": "OB6_CIN_NotFirstTimeHealing",
     "name": "OB6_CIN_NotFirstTimeHealing",
-    "displayName": "Cauldron: Cutscene: Not First Time Healing",
+    "displayName": "Cauldron: Fertile Ground (Another Area Healed Before)",
     "kind": "item",
     "hash": "0x85a5992d",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_NotFirstTimeHealing"
     ],
@@ -10102,7 +10254,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "OB6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -10118,13 +10278,13 @@ const missionNodes = [
   {
     "id": "HC6_CIN_NotFirstTimeHealing",
     "name": "HC6_CIN_NotFirstTimeHealing",
-    "displayName": "Cavern: Cutscene: Not First Time Healing",
+    "displayName": "Cavern: Fertile Ground (Another Area Healed Before)",
     "kind": "item",
     "hash": "0x92cd5141",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "X6_NotFirstTimeHealing"
     ],
@@ -10158,7 +10318,15 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          },
+          {
+            "op": "signal",
+            "target": "HC6_SCE_TUTO_CollectSparkles"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -10174,13 +10342,13 @@ const missionNodes = [
   {
     "id": "GLO_Blackgate_OB_SCE_Loader",
     "name": "GLO_Blackgate_OB_SCE_Loader",
-    "displayName": "Global: Vale Black Gate Loader",
+    "displayName": "Vale: Fifth Fertile Ground Healed (Queues Black Gate Vision)",
     "kind": "item",
     "hash": "0x6e6c8ddb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Vision Manager"
     ],
@@ -10211,13 +10379,13 @@ const missionNodes = [
   {
     "id": "GLO_Blackgate_LR_SCE_Loader",
     "name": "GLO_Blackgate_LR_SCE_Loader",
-    "displayName": "Global: City Black Gate Loader",
+    "displayName": "City: Fifth Fertile Ground Healed (Queues Black Gate Vision)",
     "kind": "item",
     "hash": "0x6e6c8ddc",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Vision Manager"
     ],
@@ -10248,13 +10416,13 @@ const missionNodes = [
   {
     "id": "GLO_Blackgate_HC_SCE_Loader",
     "name": "GLO_Blackgate_HC_SCE_Loader",
-    "displayName": "Global: Palace Black Gate Loader",
+    "displayName": "Palace: Fifth Fertile Ground Healed (Queues Black Gate Vision)",
     "kind": "item",
     "hash": "0x6e6c8dd6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "Vision Manager"
     ],
@@ -10285,13 +10453,13 @@ const missionNodes = [
   {
     "id": "GLO_Blackgate_RC_SCE_Loader",
     "name": "GLO_Blackgate_RC_SCE_Loader",
-    "displayName": "Global: Citadel Black Gate Loader",
+    "displayName": "Citadel: Fifth Fertile Ground Healed (Queues Black Gate Vision)",
     "kind": "item",
     "hash": "0x6e6c8dda",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "Vision Manager"
     ],
@@ -10322,13 +10490,13 @@ const missionNodes = [
   {
     "id": "CINE_BlarkGate_001",
     "name": "CINE_BlarkGate_001",
-    "displayName": "Cutscene: Black Gate 1",
+    "displayName": "Black Gate Vision 1 (Cutscene)",
     "kind": "item",
     "hash": "0x5de78120",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CINE_BlackGate"
     ],
@@ -10359,13 +10527,13 @@ const missionNodes = [
   {
     "id": "CINE_BlarkGate_002",
     "name": "CINE_BlarkGate_002",
-    "displayName": "Cutscene: Black Gate 2",
+    "displayName": "Black Gate Vision 2 (Cutscene)",
     "kind": "item",
     "hash": "0x5de78121",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CINE_BlackGate"
     ],
@@ -10402,13 +10570,13 @@ const missionNodes = [
   {
     "id": "CINE_BlarkGate_003",
     "name": "CINE_BlarkGate_003",
-    "displayName": "Cutscene: Black Gate 3",
+    "displayName": "Black Gate Vision 3 (Cutscene)",
     "kind": "item",
     "hash": "0x5de78122",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CINE_BlackGate"
     ],
@@ -10445,13 +10613,13 @@ const missionNodes = [
   {
     "id": "CINE_BlarkGate_004",
     "name": "CINE_BlarkGate_004",
-    "displayName": "Cutscene: Black Gate 4",
+    "displayName": "Black Gate Vision 4 (Cutscene)",
     "kind": "item",
     "hash": "0x5de78123",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CINE_BlackGate"
     ],
@@ -10488,13 +10656,13 @@ const missionNodes = [
   {
     "id": "CINE_BlarkGate_005_AfterFinalLair",
     "name": "CINE_BlarkGate_005_AfterFinalLair",
-    "displayName": "Cutscene: Black Gate 5 (After Final Lair)",
+    "displayName": "Black Gate Vision After a Lair (Cutscene)",
     "kind": "item",
     "hash": "0x5de78124",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CINE_BlackGate"
     ],
@@ -10531,13 +10699,13 @@ const missionNodes = [
   {
     "id": "GLO_ODD_AfterFirstPowerUse",
     "name": "GLO_ODD_AfterFirstPowerUse",
-    "displayName": "Global: Dialogue After First Power Use",
+    "displayName": "Power Tutorials: Dialogue After First Plate Use",
     "kind": "item",
     "hash": "0x63aac1ae",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POWERS"
     ],
@@ -10568,13 +10736,13 @@ const missionNodes = [
   {
     "id": "TUTODASH_Dash",
     "name": "TUTODASH_Dash",
-    "displayName": "Tutorial: Step of Ormazd (Green Plate)",
+    "displayName": "Tutorial: Breath of Ormazd (Green Plate)",
     "kind": "item",
     "hash": "0x678f4852",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POWERS"
     ],
@@ -10605,13 +10773,13 @@ const missionNodes = [
   {
     "id": "TUTOREBOUND_Rebound",
     "name": "TUTOREBOUND_Rebound",
-    "displayName": "Tutorial: Breath of Ormazd (Red Plate)",
+    "displayName": "Tutorial: Step of Ormazd (Red Plate)",
     "kind": "item",
     "hash": "0x678f4857",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POWERS"
     ],
@@ -10648,7 +10816,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POWERS"
     ],
@@ -10685,7 +10853,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POWERS"
     ],
@@ -10716,13 +10884,13 @@ const missionNodes = [
   {
     "id": "TUTOFOB_FlyOnBeam2",
     "name": "TUTOFOB_FlyOnBeam2",
-    "displayName": "Tutorial: Wings of Ormazd 2 (Yellow Plate)",
+    "displayName": "Tutorial: Wings of Ormazd (Yellow Plate), After Being Saved",
     "kind": "item",
     "hash": "0x678f4aa2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POWERS"
     ],
@@ -10759,13 +10927,13 @@ const missionNodes = [
   {
     "id": "LR6_Vines",
     "name": "LR6_Vines",
-    "displayName": "City Gate: Vines",
+    "displayName": "City Gate: Vines Tutorial",
     "kind": "item",
     "hash": "0x51fe072d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -10796,13 +10964,13 @@ const missionNodes = [
   {
     "id": "LR6_Vines2",
     "name": "LR6_Vines2",
-    "displayName": "City Gate: Vines 2",
+    "displayName": "City Gate: Vines Tutorial 2",
     "kind": "item",
     "hash": "0x51fe072e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -10833,13 +11001,13 @@ const missionNodes = [
   {
     "id": "RC6_Vines",
     "name": "RC6_Vines",
-    "displayName": "King's Gate: Vines",
+    "displayName": "King's Gate: Vines Tutorial",
     "kind": "item",
     "hash": "0x57704005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -10870,13 +11038,13 @@ const missionNodes = [
   {
     "id": "RC6_Vines2",
     "name": "RC6_Vines2",
-    "displayName": "King's Gate: Vines 2",
+    "displayName": "King's Gate: Vines Tutorial 2",
     "kind": "item",
     "hash": "0x57704006",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -10907,13 +11075,13 @@ const missionNodes = [
   {
     "id": "RC6_Vines3",
     "name": "RC6_Vines3",
-    "displayName": "King's Gate: Vines 3",
+    "displayName": "King's Gate: Vines Tutorial 3",
     "kind": "item",
     "hash": "0x5d4ac001",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -10944,13 +11112,13 @@ const missionNodes = [
   {
     "id": "JCT1_Vines",
     "name": "JCT1_Vines",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Vines",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Vines Tutorial",
     "kind": "item",
     "hash": "0x6e26ffb0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -10981,13 +11149,13 @@ const missionNodes = [
   {
     "id": "RC6_Vines4",
     "name": "RC6_Vines4",
-    "displayName": "King's Gate: Vines 4",
+    "displayName": "King's Gate: Vines Tutorial 4",
     "kind": "item",
     "hash": "0x6f258002",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -11018,13 +11186,13 @@ const missionNodes = [
   {
     "id": "RC6_Vines5",
     "name": "RC6_Vines5",
-    "displayName": "King's Gate: Vines 5",
+    "displayName": "King's Gate: Vines Tutorial 5",
     "kind": "item",
     "hash": "0x6f25800d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -11055,13 +11223,13 @@ const missionNodes = [
   {
     "id": "JCT1_Vines3",
     "name": "JCT1_Vines3",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Vines 3",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Vines Tutorial 3",
     "kind": "item",
     "hash": "0x71914ace",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -11092,13 +11260,13 @@ const missionNodes = [
   {
     "id": "JCT1_Vines4and5",
     "name": "JCT1_Vines4and5",
-    "displayName": "Junction 1: Vines 4 & 5",
+    "displayName": "Junction 1: Vines Tutorials 4 and 5",
     "kind": "item",
     "hash": "0x71914e41",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -11129,13 +11297,13 @@ const missionNodes = [
   {
     "id": "JCT2_Vines",
     "name": "JCT2_Vines",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Vines",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Vines Tutorial",
     "kind": "item",
     "hash": "0x7400ca1c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -11166,13 +11334,13 @@ const missionNodes = [
   {
     "id": "JCT2_Vines3",
     "name": "JCT2_Vines3",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Vines 3",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Vines Tutorial 3",
     "kind": "item",
     "hash": "0x7400cbd6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "VINES"
     ],
@@ -11203,13 +11371,13 @@ const missionNodes = [
   {
     "id": "HC6_Slide",
     "name": "HC6_Slide",
-    "displayName": "Cavern: Slide",
+    "displayName": "Cavern: Slide Tutorial",
     "kind": "item",
     "hash": "0x4f0cd3f1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "SLIDES"
     ],
@@ -11246,13 +11414,13 @@ const missionNodes = [
   {
     "id": "HC6_Slide2",
     "name": "HC6_Slide2",
-    "displayName": "Cavern: Slide 2",
+    "displayName": "Cavern: Slide Tutorial 2",
     "kind": "item",
     "hash": "0x50e5c48d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "SLIDES"
     ],
@@ -11289,13 +11457,13 @@ const missionNodes = [
   {
     "id": "OB6_Slide",
     "name": "OB6_Slide",
-    "displayName": "Cauldron: Slide",
+    "displayName": "Cauldron: Slide Tutorial",
     "kind": "item",
     "hash": "0x500867cf",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "SLIDES"
     ],
@@ -11326,13 +11494,13 @@ const missionNodes = [
   {
     "id": "JCT3_Slide",
     "name": "JCT3_Slide",
-    "displayName": "Junction 3 (Palace / City / Desert): Slide",
+    "displayName": "Junction 3 (Palace / City / Desert): Slide Tutorial",
     "kind": "item",
     "hash": "0x747df120",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "SLIDES"
     ],
@@ -11363,13 +11531,13 @@ const missionNodes = [
   {
     "id": "OB6_Roofing",
     "name": "OB6_Roofing",
-    "displayName": "Cauldron: Ceiling Run (Roofing)",
+    "displayName": "Cauldron: Ceiling Run Tutorial",
     "kind": "item",
     "hash": "0x38550fbb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11400,13 +11568,13 @@ const missionNodes = [
   {
     "id": "OB6_RoofingRing",
     "name": "OB6_RoofingRing",
-    "displayName": "Cauldron: Ceiling Run Ring",
+    "displayName": "Cauldron: Ring on a Ceiling Tutorial",
     "kind": "item",
     "hash": "0x38550fbc",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11437,13 +11605,13 @@ const missionNodes = [
   {
     "id": "RC6_Roofing",
     "name": "RC6_Roofing",
-    "displayName": "King's Gate: Ceiling Run (Roofing)",
+    "displayName": "King's Gate: Ceiling Run Tutorial",
     "kind": "item",
     "hash": "0x38d44003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11474,13 +11642,13 @@ const missionNodes = [
   {
     "id": "HC6_Roofing",
     "name": "HC6_Roofing",
-    "displayName": "Cavern: Ceiling Run (Roofing)",
+    "displayName": "Cavern: Ceiling Run Tutorial",
     "kind": "item",
     "hash": "0x4b4ce714",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11511,13 +11679,13 @@ const missionNodes = [
   {
     "id": "HC6_RoofRing",
     "name": "HC6_RoofRing",
-    "displayName": "Cavern: Ceiling Run Ring",
+    "displayName": "Cavern: Ring on a Ceiling Tutorial",
     "kind": "item",
     "hash": "0x4b4ce9ad",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11548,13 +11716,13 @@ const missionNodes = [
   {
     "id": "LR6_Roofing",
     "name": "LR6_Roofing",
-    "displayName": "City Gate: Ceiling Run (Roofing)",
+    "displayName": "City Gate: Ceiling Run Tutorial",
     "kind": "item",
     "hash": "0x5142d0e6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11585,13 +11753,13 @@ const missionNodes = [
   {
     "id": "RC6_RoofingRing",
     "name": "RC6_RoofingRing",
-    "displayName": "King's Gate: Ceiling Run Ring",
+    "displayName": "King's Gate: Ring on a Ceiling Tutorial",
     "kind": "item",
     "hash": "0x57704014",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "ROOFING"
     ],
@@ -11622,13 +11790,13 @@ const missionNodes = [
   {
     "id": "HC6_Pole",
     "name": "HC6_Pole",
-    "displayName": "Cavern: Pole",
+    "displayName": "Cavern: Pole Tutorial",
     "kind": "item",
     "hash": "0x4b4cd2a8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POLE"
     ],
@@ -11665,13 +11833,13 @@ const missionNodes = [
   {
     "id": "HC6_Pole2",
     "name": "HC6_Pole2",
-    "displayName": "Cavern: Pole 2",
+    "displayName": "Cavern: Pole Tutorial 2",
     "kind": "item",
     "hash": "0x4b4cd2a9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POLE"
     ],
@@ -11708,13 +11876,13 @@ const missionNodes = [
   {
     "id": "JCT1_Pole",
     "name": "JCT1_Pole",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Pole",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Pole Tutorial",
     "kind": "item",
     "hash": "0x4e692fa3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "POLE"
     ],
@@ -11745,13 +11913,13 @@ const missionNodes = [
   {
     "id": "JCT1_VerticalRing",
     "name": "JCT1_VerticalRing",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Vertical Wall Ring",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Vertical Wall Ring Tutorial",
     "kind": "item",
     "hash": "0x6e26f939",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "GRIPS"
     ],
@@ -11782,13 +11950,13 @@ const missionNodes = [
   {
     "id": "JCT1_HorizontalRing",
     "name": "JCT1_HorizontalRing",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Horizontal Wall Ring",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Horizontal Wall Ring Tutorial",
     "kind": "item",
     "hash": "0x6e26fe13",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "GRIPS"
     ],
@@ -11819,13 +11987,13 @@ const missionNodes = [
   {
     "id": "JCT2_VerticalRing",
     "name": "JCT2_VerticalRing",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Vertical Wall Ring",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Vertical Wall Ring Tutorial",
     "kind": "item",
     "hash": "0x73448821",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "GRIPS"
     ],
@@ -11856,13 +12024,13 @@ const missionNodes = [
   {
     "id": "JCT2_HorizontalRing",
     "name": "JCT2_HorizontalRing",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Horizontal Wall Ring",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Horizontal Wall Ring Tutorial",
     "kind": "item",
     "hash": "0x73448d3c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "GRIPS"
     ],
@@ -11893,13 +12061,13 @@ const missionNodes = [
   {
     "id": "JCT3_HorizontalRing",
     "name": "JCT3_HorizontalRing",
-    "displayName": "Junction 3 (Palace / City / Desert): Horizontal Wall Ring",
+    "displayName": "Junction 3 (Palace / City / Desert): Horizontal Wall Ring Tutorial",
     "kind": "item",
     "hash": "0x747de4a9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "GRIPS"
     ],
@@ -11930,13 +12098,13 @@ const missionNodes = [
   {
     "id": "JCT3_VerticalRing",
     "name": "JCT3_VerticalRing",
-    "displayName": "Junction 3 (Palace / City / Desert): Vertical Wall Ring",
+    "displayName": "Junction 3 (Palace / City / Desert): Vertical Wall Ring Tutorial",
     "kind": "item",
     "hash": "0x747de574",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "GRIPS"
     ],
@@ -11967,13 +12135,13 @@ const missionNodes = [
   {
     "id": "OB6_Heal_FirstTime",
     "name": "OB6_Heal_FirstTime",
-    "displayName": "Cauldron: Heal First Time",
+    "displayName": "Cauldron: Healing Tutorial (First Healing of the Game)",
     "kind": "item",
     "hash": "0x38550fbd",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12025,13 +12193,13 @@ const missionNodes = [
   {
     "id": "HC6_Heal_FirstTime",
     "name": "HC6_Heal_FirstTime",
-    "displayName": "Cavern: Heal First Time",
+    "displayName": "Cavern: Healing Tutorial (First Healing of the Game)",
     "kind": "item",
     "hash": "0x3922f9d2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12083,13 +12251,13 @@ const missionNodes = [
   {
     "id": "RC6_Heal_FirstTime",
     "name": "RC6_Heal_FirstTime",
-    "displayName": "King's Gate: Heal First Time",
+    "displayName": "King's Gate: Healing Tutorial (First Healing of the Game)",
     "kind": "item",
     "hash": "0x38d44005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12141,13 +12309,13 @@ const missionNodes = [
   {
     "id": "LR6_Heal_FirstTime",
     "name": "LR6_Heal_FirstTime",
-    "displayName": "City Gate: Heal First Time",
+    "displayName": "City Gate: Healing Tutorial (First Healing of the Game)",
     "kind": "item",
     "hash": "0x36b7c103",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12199,13 +12367,13 @@ const missionNodes = [
   {
     "id": "OB6_Heal_NotFirstTime",
     "name": "OB6_Heal_NotFirstTime",
-    "displayName": "Cauldron: Heal Not First Time",
+    "displayName": "Cauldron: Healing Tutorial (Another Area Healed Before)",
     "kind": "item",
     "hash": "0xcf5d2bd8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12252,13 +12420,13 @@ const missionNodes = [
   {
     "id": "HC6_Heal_NotFirstTime",
     "name": "HC6_Heal_NotFirstTime",
-    "displayName": "Cavern: Heal Not First Time",
+    "displayName": "Cavern: Healing Tutorial (Another Area Healed Before)",
     "kind": "item",
     "hash": "0xcf5d2bd9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12305,13 +12473,13 @@ const missionNodes = [
   {
     "id": "RC6_Heal_NotFirstTime",
     "name": "RC6_Heal_NotFirstTime",
-    "displayName": "King's Gate: Heal Not First Time",
+    "displayName": "King's Gate: Healing Tutorial (Another Area Healed Before)",
     "kind": "item",
     "hash": "0xcf5d2bda",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12358,13 +12526,13 @@ const missionNodes = [
   {
     "id": "LR6_Heal_NotFirstTime",
     "name": "LR6_Heal_NotFirstTime",
-    "displayName": "City Gate: Heal Not First Time",
+    "displayName": "City Gate: Healing Tutorial (Another Area Healed Before)",
     "kind": "item",
     "hash": "0xcf5d2bdb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "FERTILEGROUND"
     ],
@@ -12411,13 +12579,13 @@ const missionNodes = [
   {
     "id": "JCT3_Compass3",
     "name": "JCT3_Compass3",
-    "displayName": "Junction 3 (Palace / City / Desert): Compass 3",
+    "displayName": "Junction 3 (Palace / City / Desert): Compass Tutorial 3",
     "kind": "item",
     "hash": "0x37b71483",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COMPASS"
     ],
@@ -12448,13 +12616,13 @@ const missionNodes = [
   {
     "id": "JCT2_Compass2",
     "name": "JCT2_Compass2",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Compass 2",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Compass Tutorial 2",
     "kind": "item",
     "hash": "0x36dcc174",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COMPASS"
     ],
@@ -12485,13 +12653,13 @@ const missionNodes = [
   {
     "id": "JCT1_Compass",
     "name": "JCT1_Compass",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Compass",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Compass Tutorial",
     "kind": "item",
     "hash": "0x32ca9158",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COMPASS"
     ],
@@ -12522,13 +12690,13 @@ const missionNodes = [
   {
     "id": "JCT1_BeamPer",
     "name": "JCT1_BeamPer",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Perpendicular Beam",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Beam Reached From the Side Tutorial",
     "kind": "item",
     "hash": "0x7200804f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "BEAM"
     ],
@@ -12559,13 +12727,13 @@ const missionNodes = [
   {
     "id": "HC6_BeamPer",
     "name": "HC6_BeamPer",
-    "displayName": "Cavern: Perpendicular Beam",
+    "displayName": "Cavern: Beam Reached From the Side Tutorial",
     "kind": "item",
     "hash": "0x4f0cd386",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "BEAM"
     ],
@@ -12596,13 +12764,13 @@ const missionNodes = [
   {
     "id": "OB6_BeamPer",
     "name": "OB6_BeamPer",
-    "displayName": "Cauldron: Perpendicular Beam",
+    "displayName": "Cauldron: Beam Reached From the Side Tutorial",
     "kind": "item",
     "hash": "0x500867c3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "BEAM"
     ],
@@ -12633,13 +12801,13 @@ const missionNodes = [
   {
     "id": "DE1_Jump2",
     "name": "DE1_Jump2",
-    "displayName": "Canyon: Jump 2",
+    "displayName": "Canyon: Jump Tutorial 2",
     "kind": "item",
     "hash": "0x49ad8249",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12670,13 +12838,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunH",
     "name": "DE1_WallrunH",
-    "displayName": "Canyon: Horizontal Wall Run",
+    "displayName": "Canyon: Horizontal Wall Run Tutorial",
     "kind": "item",
     "hash": "0x4e4743ac",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12707,13 +12875,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunHJump",
     "name": "DE1_WallrunHJump",
-    "displayName": "Canyon: Horizontal Wall Run Jump",
+    "displayName": "Canyon: Horizontal Wall Run Jump Tutorial",
     "kind": "item",
     "hash": "0x4e4743dd",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12744,13 +12912,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunV",
     "name": "DE1_WallrunV",
-    "displayName": "Canyon: Vertical Wall Run",
+    "displayName": "Canyon: Vertical Wall Run Tutorial",
     "kind": "item",
     "hash": "0x4e47440e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12781,13 +12949,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunVJump",
     "name": "DE1_WallrunVJump",
-    "displayName": "Canyon: Vertical Wall Run Jump",
+    "displayName": "Canyon: Vertical Wall Run Jump Tutorial",
     "kind": "item",
     "hash": "0x4ed2c56e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12818,13 +12986,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunHJump2",
     "name": "DE1_WallrunHJump2",
-    "displayName": "Canyon: Horizontal Wall Run Jump 2",
+    "displayName": "Canyon: Horizontal Wall Run Jump Tutorial 2",
     "kind": "item",
     "hash": "0x4ed2c53d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12855,13 +13023,13 @@ const missionNodes = [
   {
     "id": "DE1_Jump",
     "name": "DE1_Jump",
-    "displayName": "Canyon: Jump",
+    "displayName": "Canyon: Jump Tutorial",
     "kind": "item",
     "hash": "0x4daec58b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12892,13 +13060,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunH2",
     "name": "DE1_WallrunH2",
-    "displayName": "Canyon: Horizontal Wall Run 2",
+    "displayName": "Canyon: Horizontal Wall Run Tutorial 2",
     "kind": "item",
     "hash": "0x4cd5003e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12929,13 +13097,13 @@ const missionNodes = [
   {
     "id": "DE1_WallrunHJump3",
     "name": "DE1_WallrunHJump3",
-    "displayName": "Canyon: Horizontal Wall Run Jump 3",
+    "displayName": "Canyon: Horizontal Wall Run Jump Tutorial 3",
     "kind": "item",
     "hash": "0x5ec915f5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -12966,13 +13134,13 @@ const missionNodes = [
   {
     "id": "DE1_Gripfall",
     "name": "DE1_Gripfall",
-    "displayName": "Canyon: Grip Fall",
+    "displayName": "Canyon: Grip Fall Tutorial",
     "kind": "item",
     "hash": "0x5ec924f2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13003,13 +13171,13 @@ const missionNodes = [
   {
     "id": "DE3_Lever",
     "name": "DE3_Lever",
-    "displayName": "Temple Grounds: Lever",
+    "displayName": "Temple Grounds: Lever Tutorial",
     "kind": "item",
     "hash": "0x5f6e47c8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13040,13 +13208,13 @@ const missionNodes = [
   {
     "id": "DE3_WallrunV",
     "name": "DE3_WallrunV",
-    "displayName": "Temple Grounds: Vertical Wall Run",
+    "displayName": "Temple Grounds: Vertical Wall Run Tutorial",
     "kind": "item",
     "hash": "0x5f994705",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13077,13 +13245,13 @@ const missionNodes = [
   {
     "id": "DE3_Cracks",
     "name": "DE3_Cracks",
-    "displayName": "Temple Grounds: Wall Cracks",
+    "displayName": "Temple Grounds: Wall Cracks Tutorial",
     "kind": "item",
     "hash": "0x5f994f99",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13114,13 +13282,13 @@ const missionNodes = [
   {
     "id": "DE3_Gripfall",
     "name": "DE3_Gripfall",
-    "displayName": "Temple Grounds: Grip Fall",
+    "displayName": "Temple Grounds: Grip Fall Tutorial",
     "kind": "item",
     "hash": "0x60060000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13157,13 +13325,13 @@ const missionNodes = [
   {
     "id": "DE3_Ringswitch",
     "name": "DE3_Ringswitch",
-    "displayName": "Temple Grounds: Ringswitch",
+    "displayName": "Temple Grounds: Ring Switch Tutorial",
     "kind": "item",
     "hash": "0x60444593",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13194,13 +13362,13 @@ const missionNodes = [
   {
     "id": "DE3_CoopJump",
     "name": "DE3_CoopJump",
-    "displayName": "Temple Grounds: Co-op Jump",
+    "displayName": "Temple Grounds: Double Jump With Elika Tutorial",
     "kind": "item",
     "hash": "0x60445319",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13237,13 +13405,13 @@ const missionNodes = [
   {
     "id": "DE3_DoubleWallRun",
     "name": "DE3_DoubleWallRun",
-    "displayName": "Temple Grounds: Double Wall Run",
+    "displayName": "Temple Grounds: Double Wall Run Tutorial",
     "kind": "item",
     "hash": "0x6044531e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13274,13 +13442,13 @@ const missionNodes = [
   {
     "id": "DE3_Cracks2",
     "name": "DE3_Cracks2",
-    "displayName": "Temple Grounds: Wall Cracks 2",
+    "displayName": "Temple Grounds: Wall Cracks Tutorial 2",
     "kind": "item",
     "hash": "0x60445522",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13311,13 +13479,13 @@ const missionNodes = [
   {
     "id": "DE1_CAMERA",
     "name": "DE1_CAMERA",
-    "displayName": "Canyon: Camera Angle",
+    "displayName": "Canyon: Camera Tutorial",
     "kind": "item",
     "hash": "0x664a7022",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13348,13 +13516,13 @@ const missionNodes = [
   {
     "id": "DE1_ODD",
     "name": "DE1_ODD",
-    "displayName": "Canyon: Dialogue",
+    "displayName": "Canyon: Talk to Elika Tutorial",
     "kind": "item",
     "hash": "0x664a7817",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CANYON_TEMPLE"
     ],
@@ -13385,13 +13553,13 @@ const missionNodes = [
   {
     "id": "JCT3_CoopJump",
     "name": "JCT3_CoopJump",
-    "displayName": "Junction 3 (Palace / City / Desert): Co-op Jump",
+    "displayName": "Junction 3 (Palace / City / Desert): Double Jump With Elika Tutorial",
     "kind": "item",
     "hash": "0x4e69243f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COOP"
     ],
@@ -13422,13 +13590,13 @@ const missionNodes = [
   {
     "id": "JCT2_CoopJump",
     "name": "JCT2_CoopJump",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Co-op Jump",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Double Jump With Elika Tutorial",
     "kind": "item",
     "hash": "0x4e6923b0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COOP"
     ],
@@ -13459,13 +13627,13 @@ const missionNodes = [
   {
     "id": "JCT1_CoopJump",
     "name": "JCT1_CoopJump",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Co-op Jump",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Double Jump With Elika Tutorial",
     "kind": "item",
     "hash": "0x6efe4eef",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COOP"
     ],
@@ -13496,13 +13664,13 @@ const missionNodes = [
   {
     "id": "OB6_Column2",
     "name": "OB6_Column2",
-    "displayName": "Cauldron: Column 2",
+    "displayName": "Cauldron: Column Tutorial 2",
     "kind": "item",
     "hash": "0x38550fb8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13533,13 +13701,13 @@ const missionNodes = [
   {
     "id": "RC6_Column3",
     "name": "RC6_Column3",
-    "displayName": "King's Gate: Column 3",
+    "displayName": "King's Gate: Column Tutorial 3",
     "kind": "item",
     "hash": "0x38d44004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13570,13 +13738,13 @@ const missionNodes = [
   {
     "id": "RC6_Column2",
     "name": "RC6_Column2",
-    "displayName": "King's Gate: Column 2",
+    "displayName": "King's Gate: Column Tutorial 2",
     "kind": "item",
     "hash": "0x38d44000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13607,13 +13775,13 @@ const missionNodes = [
   {
     "id": "OB6_Column",
     "name": "OB6_Column",
-    "displayName": "Cauldron: Column",
+    "displayName": "Cauldron: Column Tutorial",
     "kind": "item",
     "hash": "0x500867cb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13644,13 +13812,13 @@ const missionNodes = [
   {
     "id": "LR6_Column",
     "name": "LR6_Column",
-    "displayName": "City Gate: Column",
+    "displayName": "City Gate: Column Tutorial",
     "kind": "item",
     "hash": "0x51fe0727",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13681,13 +13849,13 @@ const missionNodes = [
   {
     "id": "LR6_Column2",
     "name": "LR6_Column2",
-    "displayName": "City Gate: Column 2",
+    "displayName": "City Gate: Column Tutorial 2",
     "kind": "item",
     "hash": "0x51fe0728",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13718,13 +13886,13 @@ const missionNodes = [
   {
     "id": "RC6_Column",
     "name": "RC6_Column",
-    "displayName": "King's Gate: Column",
+    "displayName": "King's Gate: Column Tutorial",
     "kind": "item",
     "hash": "0x57704011",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13755,13 +13923,13 @@ const missionNodes = [
   {
     "id": "JCT2_Column",
     "name": "JCT2_Column",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Column",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Column Tutorial",
     "kind": "item",
     "hash": "0x7400d560",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13792,13 +13960,13 @@ const missionNodes = [
   {
     "id": "JCT2_Colum2",
     "name": "JCT2_Colum2",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Colum 2",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Column Tutorial 2",
     "kind": "item",
     "hash": "0x74548ca3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13829,13 +13997,13 @@ const missionNodes = [
   {
     "id": "JCT2_Column3",
     "name": "JCT2_Column3",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Column 3",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Column Tutorial 3",
     "kind": "item",
     "hash": "0x747dc24f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13866,13 +14034,13 @@ const missionNodes = [
   {
     "id": "JCT2_Column4",
     "name": "JCT2_Column4",
-    "displayName": "Junction 2 (Vale / Palace / Desert): Column 4",
+    "displayName": "Junction 2 (Vale / Palace / Desert): Column Tutorial 4",
     "kind": "item",
     "hash": "0x747dc329",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13903,13 +14071,13 @@ const missionNodes = [
   {
     "id": "JCT3_Column",
     "name": "JCT3_Column",
-    "displayName": "Junction 3 (Palace / City / Desert): Column",
+    "displayName": "Junction 3 (Palace / City / Desert): Column Tutorial",
     "kind": "item",
     "hash": "0x747dfd73",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13940,13 +14108,13 @@ const missionNodes = [
   {
     "id": "JCT3_Column2",
     "name": "JCT3_Column2",
-    "displayName": "Junction 3 (Palace / City / Desert): Column 2",
+    "displayName": "Junction 3 (Palace / City / Desert): Column Tutorial 2",
     "kind": "item",
     "hash": "0x74bfc3c5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -13977,13 +14145,13 @@ const missionNodes = [
   {
     "id": "JCT3_Column4",
     "name": "JCT3_Column4",
-    "displayName": "Junction 3 (Palace / City / Desert): Column 4",
+    "displayName": "Junction 3 (Palace / City / Desert): Column Tutorial 4",
     "kind": "item",
     "hash": "0x74bfc850",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -14014,13 +14182,13 @@ const missionNodes = [
   {
     "id": "JCT3_Column3",
     "name": "JCT3_Column3",
-    "displayName": "Junction 3 (Palace / City / Desert): Column 3",
+    "displayName": "Junction 3 (Palace / City / Desert): Column Tutorial 3",
     "kind": "item",
     "hash": "0x74bfcca8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "COLUMN"
     ],
@@ -14051,13 +14219,13 @@ const missionNodes = [
   {
     "id": "JCT1_Cracks",
     "name": "JCT1_Cracks",
-    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks",
+    "displayName": "Junction 1 (Citadel / Vale / Desert): Wall Cracks Tutorial",
     "kind": "item",
     "hash": "0x6e26c514",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CRACKS"
     ],
@@ -14088,13 +14256,13 @@ const missionNodes = [
   {
     "id": "JCT3_CracksAndCracks2",
     "name": "JCT3_CracksAndCracks2",
-    "displayName": "Junction 3: Wall Cracks 1 & 2",
+    "displayName": "Junction 3: Wall Cracks Tutorials 1 and 2",
     "kind": "item",
     "hash": "0x747de72c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CRACKS"
     ],
@@ -14125,13 +14293,13 @@ const missionNodes = [
   {
     "id": "OB6_CollectSparkles",
     "name": "OB6_CollectSparkles",
-    "displayName": "Cauldron: Collect Light Seeds",
+    "displayName": "Cauldron: Collect Light Seeds Tutorial",
     "kind": "item",
     "hash": "0x678f64df",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_CollectSparkles"
     ],
@@ -14162,13 +14330,13 @@ const missionNodes = [
   {
     "id": "LR6_CollectSparkles",
     "name": "LR6_CollectSparkles",
-    "displayName": "City Gate: Collect Light Seeds",
+    "displayName": "City Gate: Collect Light Seeds Tutorial",
     "kind": "item",
     "hash": "0xb5204326",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_CollectSparkles"
     ],
@@ -14199,13 +14367,13 @@ const missionNodes = [
   {
     "id": "HC6_CollectSparkles",
     "name": "HC6_CollectSparkles",
-    "displayName": "Cavern: Collect Light Seeds",
+    "displayName": "Cavern: Collect Light Seeds Tutorial",
     "kind": "item",
     "hash": "0xb5204328",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_CollectSparkles"
     ],
@@ -14236,13 +14404,13 @@ const missionNodes = [
   {
     "id": "RC6_CollectSparkles",
     "name": "RC6_CollectSparkles",
-    "displayName": "King's Gate: Collect Light Seeds",
+    "displayName": "King's Gate: Collect Light Seeds Tutorial",
     "kind": "item",
     "hash": "0xb5204329",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_CollectSparkles"
     ],
@@ -14273,13 +14441,13 @@ const missionNodes = [
   {
     "id": "OB4_ODD3",
     "name": "OB4_ODD3",
-    "displayName": "Construction Yard: Dialogue 3",
+    "displayName": "Construction Yard: Puzzle Hint Tutorial (Talk to Elika)",
     "kind": "item",
     "hash": "0x6cccc037",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "PUZZLES"
     ],
@@ -14310,13 +14478,13 @@ const missionNodes = [
   {
     "id": "RC_TUT_ODD3",
     "name": "RC_TUT_ODD3",
-    "displayName": "Citadel: Tutorial Dialogue 3",
+    "displayName": "Windmills: Puzzle Hint Tutorial (Talk to Elika)",
     "kind": "item",
     "hash": "0x766bd37b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "PUZZLES"
     ],
@@ -14353,13 +14521,13 @@ const missionNodes = [
   {
     "id": "HC_ODD3",
     "name": "HC_ODD3",
-    "displayName": "Palace: Dialogue 3",
+    "displayName": "Royal Gardens: Puzzle Hint Tutorial (Talk to Elika)",
     "kind": "item",
     "hash": "0x762ad1b7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "PUZZLES"
     ],
@@ -14396,13 +14564,13 @@ const missionNodes = [
   {
     "id": "OB6_SetDestination",
     "name": "OB6_SetDestination",
-    "displayName": "Cauldron: Set Destination",
+    "displayName": "Cauldron: Set Destination Tutorial",
     "kind": "item",
     "hash": "0xe6354028",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_SetDestination"
     ],
@@ -14439,13 +14607,13 @@ const missionNodes = [
   {
     "id": "HC6_SetDestination",
     "name": "HC6_SetDestination",
-    "displayName": "Cavern: Set Destination",
+    "displayName": "Cavern: Set Destination Tutorial",
     "kind": "item",
     "hash": "0xe6354029",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_SetDestination"
     ],
@@ -14482,13 +14650,13 @@ const missionNodes = [
   {
     "id": "RC6_SetDestination",
     "name": "RC6_SetDestination",
-    "displayName": "King's Gate: Set Destination",
+    "displayName": "King's Gate: Set Destination Tutorial",
     "kind": "item",
     "hash": "0xe635402a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_SetDestination"
     ],
@@ -14525,13 +14693,13 @@ const missionNodes = [
   {
     "id": "LR6_SetDestination",
     "name": "LR6_SetDestination",
-    "displayName": "City Gate: Set Destination",
+    "displayName": "City Gate: Set Destination Tutorial",
     "kind": "item",
     "hash": "0xe635402b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "AfterHealMap_SetDestination"
     ],
@@ -14568,13 +14736,13 @@ const missionNodes = [
   {
     "id": "HC1_001_ElikaCapture",
     "name": "HC1_001_ElikaCapture",
-    "displayName": "Spire of Dreams: Elika Capture",
+    "displayName": "Spire of Dreams: Concubine Captures Elika",
     "kind": "item",
     "hash": "0x1310cad4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14605,13 +14773,13 @@ const missionNodes = [
   {
     "id": "HC1_002_ConcubineAttacks",
     "name": "HC1_002_ConcubineAttacks",
-    "displayName": "Spire of Dreams: Concubine Attacks",
+    "displayName": "Spire of Dreams: Concubine Fight Starts",
     "kind": "item",
     "hash": "0x14e08002",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14648,13 +14816,13 @@ const missionNodes = [
   {
     "id": "HC1_003_ConcubineEscapes",
     "name": "HC1_003_ConcubineEscapes",
-    "displayName": "Spire of Dreams: Concubine Escapes",
+    "displayName": "Spire of Dreams: Concubine Fight Ends",
     "kind": "item",
     "hash": "0x14e08003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14686,7 +14854,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC1_TRG_Checkpoint_010"
           }
         ]
@@ -14703,7 +14871,7 @@ const missionNodes = [
   {
     "id": "HC1_ObjectivePlatform",
     "name": "HC1_ObjectivePlatform",
-    "displayName": "Spire of Dreams: Fertile Ground Platform",
+    "displayName": "Spire of Dreams: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x2dae98bc",
     "type": "MissionItemList",
@@ -14757,7 +14925,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14792,7 +14960,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -14807,13 +14979,13 @@ const missionNodes = [
   {
     "id": "HC1_Arrival_on_Platform",
     "name": "HC1_Arrival_on_Platform",
-    "displayName": "Spire of Dreams: Arrival on Platform",
+    "displayName": "Spire of Dreams: Arrive on the Top Platform",
     "kind": "item",
     "hash": "0x8b525007",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14844,13 +15016,13 @@ const missionNodes = [
   {
     "id": "HC1_1st_Illusion",
     "name": "HC1_1st_Illusion",
-    "displayName": "Spire of Dreams: First Illusion",
+    "displayName": "Spire of Dreams: First Illusion Broken",
     "kind": "item",
     "hash": "0x8b525008",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14887,13 +15059,13 @@ const missionNodes = [
   {
     "id": "HC1_2nd_Illusion",
     "name": "HC1_2nd_Illusion",
-    "displayName": "Spire of Dreams: Second Illusion",
+    "displayName": "Spire of Dreams: Second Illusion Broken",
     "kind": "item",
     "hash": "0x8b525009",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14930,13 +15102,13 @@ const missionNodes = [
   {
     "id": "HC1_014_ElevatorPrinceTalk",
     "name": "HC1_014_ElevatorPrinceTalk",
-    "displayName": "Spire of Dreams: Elevator Prince Talk",
+    "displayName": "Spire of Dreams: Dialogue on the Elevator (Lever Pulled)",
     "kind": "item",
     "hash": "0x8c98fad7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -14973,13 +15145,13 @@ const missionNodes = [
   {
     "id": "HC1_Elika_Freed",
     "name": "HC1_Elika_Freed",
-    "displayName": "Spire of Dreams: Elika Freed",
+    "displayName": "Spire of Dreams: Third Illusion Broken, Elika Freed",
     "kind": "item",
     "hash": "0xc485e45c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15011,11 +15183,11 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC1_TRG_Checkpoint_007"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC1_TRG_Checkpoint_005"
           }
         ]
@@ -15032,13 +15204,13 @@ const missionNodes = [
   {
     "id": "HC1_Arrival_at_Elevator",
     "name": "HC1_Arrival_at_Elevator",
-    "displayName": "Spire of Dreams: Arrival at Elevator",
+    "displayName": "Spire of Dreams: Arrive at the Elevator",
     "kind": "item",
     "hash": "0x8b52500c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15075,13 +15247,13 @@ const missionNodes = [
   {
     "id": "HC1_Elevator_Talks",
     "name": "HC1_Elevator_Talks",
-    "displayName": "Spire of Dreams: Elevator Talks",
+    "displayName": "Spire of Dreams: Dialogue at the Elevator",
     "kind": "item",
     "hash": "0x8b52500d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15118,13 +15290,13 @@ const missionNodes = [
   {
     "id": "HC1_ReturnInCirculation",
     "name": "HC1_ReturnInCirculation",
-    "displayName": "Spire of Dreams: Return to Circulation",
+    "displayName": "Spire of Dreams: Enter the Area (Return)",
     "kind": "item",
     "hash": "0xa3719d78",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15161,13 +15333,13 @@ const missionNodes = [
   {
     "id": "HC1_ArrivalInCirculation",
     "name": "HC1_ArrivalInCirculation",
-    "displayName": "Spire of Dreams: Arrival In Circulation",
+    "displayName": "Spire of Dreams: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0xa3719d77",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15198,13 +15370,13 @@ const missionNodes = [
   {
     "id": "HC1_ElevatorUnblock",
     "name": "HC1_ElevatorUnblock",
-    "displayName": "Spire of Dreams: Elevator Unblock",
+    "displayName": "Spire of Dreams: Elevator Safety Reset",
     "kind": "item",
     "hash": "0x8122b8c2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15246,13 +15418,13 @@ const missionNodes = [
   {
     "id": "HC1_BossFight_LDD",
     "name": "HC1_BossFight_LDD",
-    "displayName": "Spire of Dreams: Boss Fight Logic",
+    "displayName": "Spire of Dreams: Concubine Fight Dialogue",
     "kind": "item",
     "hash": "0x60714eb9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15294,13 +15466,13 @@ const missionNodes = [
   {
     "id": "HC1_ElikaCaptureCol_Logic",
     "name": "HC1_ElikaCaptureCol_Logic",
-    "displayName": "Spire of Dreams: Elika Capture Col Logic",
+    "displayName": "Spire of Dreams: Collision While Elika Is Captured",
     "kind": "item",
     "hash": "0x87ba8047",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15342,13 +15514,13 @@ const missionNodes = [
   {
     "id": "HC1_SE_016_Concubine_Tower_Taunts",
     "name": "HC1_SE_016_Concubine_Tower_Taunts",
-    "displayName": "Spire of Dreams: Concubine Tower Taunts",
+    "displayName": "Spire of Dreams: Concubine Taunts on the Tower",
     "kind": "item",
     "hash": "0xce2095ac",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1"
     ],
@@ -15385,13 +15557,13 @@ const missionNodes = [
   {
     "id": "HC2_001_1stPuzzle",
     "name": "HC2_001_1stPuzzle",
-    "displayName": "Royal Gardens: 1st Puzzle",
+    "displayName": "Royal Gardens: First Puzzle Solved",
     "kind": "item",
     "hash": "0x1cea8003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15426,7 +15598,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -15441,13 +15617,13 @@ const missionNodes = [
   {
     "id": "HC2_002_2ndPuzzle",
     "name": "HC2_002_2ndPuzzle",
-    "displayName": "Royal Gardens: 2nd Puzzle",
+    "displayName": "Royal Gardens: Second Puzzle Solved",
     "kind": "item",
     "hash": "0x1cea8004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15482,7 +15658,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -15490,7 +15670,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC2_TRG_Checkpoint_007"
           }
         ]
@@ -15508,13 +15688,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_PuzzleCompleted",
     "name": "HC2_ObjPlatform_PuzzleCompleted",
-    "displayName": "Royal Gardens: Platform (Puzzle Completed)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (Puzzle Solved)",
     "kind": "item",
     "hash": "0x33bc400a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15556,13 +15736,13 @@ const missionNodes = [
   {
     "id": "HC2_005_FightSequence",
     "name": "HC2_005_FightSequence",
-    "displayName": "Royal Gardens: Fight Sequence",
+    "displayName": "Royal Gardens: Concubine Interrupts the Healing (Fight Starts)",
     "kind": "item",
     "hash": "0x1cea8006",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15599,13 +15779,13 @@ const missionNodes = [
   {
     "id": "HC2_SE_ArrivingInCirculation",
     "name": "HC2_SE_ArrivingInCirculation",
-    "displayName": "Royal Gardens: Arrival in Circulation",
+    "displayName": "Royal Gardens: Enter the Area",
     "kind": "item",
     "hash": "0xc90ebc01",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15636,7 +15816,7 @@ const missionNodes = [
   {
     "id": "HC2_ObjectivePlatform",
     "name": "HC2_ObjectivePlatform",
-    "displayName": "Royal Gardens: Fertile Ground Platform",
+    "displayName": "Royal Gardens: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x3386c02e",
     "type": "MissionItemList",
@@ -15684,13 +15864,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_PuzzleNotCompleted",
     "name": "HC2_ObjPlatform_PuzzleNotCompleted",
-    "displayName": "Royal Gardens: Platform (Puzzle Incomplete)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (Puzzle Not Solved)",
     "kind": "item",
     "hash": "0x33bc4008",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15732,13 +15912,13 @@ const missionNodes = [
   {
     "id": "HC2_000_PresentationPuzzle",
     "name": "HC2_000_PresentationPuzzle",
-    "displayName": "Royal Gardens: Presentation Puzzle",
+    "displayName": "Royal Gardens: Puzzle Overview",
     "kind": "item",
     "hash": "0x33bc4009",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15762,7 +15942,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -15776,13 +15960,13 @@ const missionNodes = [
   {
     "id": "HC2_PuzzleEndSaveState",
     "name": "HC2_PuzzleEndSaveState",
-    "displayName": "Royal Gardens: Puzzle End Save State",
+    "displayName": "Royal Gardens: Keep Second Puzzle Solved",
     "kind": "item",
     "hash": "0x97ec8180",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15812,7 +15996,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -15826,13 +16014,13 @@ const missionNodes = [
   {
     "id": "HC2_FertileGround_001",
     "name": "HC2_FertileGround_001",
-    "displayName": "Royal Gardens: Fertile Ground 001",
+    "displayName": "Royal Gardens: Fertile Ground",
     "kind": "item",
     "hash": "0x865f3ee1",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15872,7 +16060,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -15888,13 +16080,13 @@ const missionNodes = [
   {
     "id": "First Gate Open - Corruption Flowing",
     "name": "First Gate Open - Corruption Flowing",
-    "displayName": "First Gate Open (Corruption Flowing)",
+    "displayName": "Royal Gardens: First Gate Opened While Corruption Flows",
     "kind": "item",
     "hash": "0x8a93405e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15936,13 +16128,13 @@ const missionNodes = [
   {
     "id": "First Gate Open - Corruption Not Flowing",
     "name": "First Gate Open - Corruption Not Flowing",
-    "displayName": "First Gate Open (Corruption Cleared)",
+    "displayName": "Royal Gardens: First Gate Opened With Corruption Stopped",
     "kind": "item",
     "hash": "0x8a93405f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -15984,13 +16176,13 @@ const missionNodes = [
   {
     "id": "HC2_BossFight_LDD",
     "name": "HC2_BossFight_LDD",
-    "displayName": "Royal Gardens: Boss Fight Logic",
+    "displayName": "Royal Gardens: Concubine Fight Dialogue",
     "kind": "item",
     "hash": "0x5ed41e04",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -16037,13 +16229,13 @@ const missionNodes = [
   {
     "id": "HC2_Puzzle1stSaveState",
     "name": "HC2_Puzzle1stSaveState",
-    "displayName": "Royal Gardens: Puzzle 1st Save State",
+    "displayName": "Royal Gardens: Keep First Puzzle Solved",
     "kind": "item",
     "hash": "0x81920000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -16073,7 +16265,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -16087,13 +16283,13 @@ const missionNodes = [
   {
     "id": "HC2_LoverFightStatusMonitor",
     "name": "HC2_LoverFightStatusMonitor",
-    "displayName": "Royal Gardens: Lover Fight Status Monitor",
+    "displayName": "Royal Gardens: Check if Elika Was Knocked Down",
     "kind": "item",
     "hash": "0xcc148005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -16135,13 +16331,13 @@ const missionNodes = [
   {
     "id": "HC2_EndofFight_Lo_Down",
     "name": "HC2_EndofFight_Lo_Down",
-    "displayName": "Royal Gardens: Endof Fight Lo Down",
+    "displayName": "Royal Gardens: Fight Ends (Elika Was Not Knocked Down Before)",
     "kind": "item",
     "hash": "0xcc148006",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -16176,7 +16372,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -16190,13 +16390,13 @@ const missionNodes = [
   {
     "id": "HC2_EndofFight_Lo_Up",
     "name": "HC2_EndofFight_Lo_Up",
-    "displayName": "Royal Gardens: Endof Fight Lo Up",
+    "displayName": "Royal Gardens: Fight Ends (Elika Was Knocked Down Before)",
     "kind": "item",
     "hash": "0xcc148007",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2"
     ],
@@ -16226,7 +16426,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -16240,13 +16444,13 @@ const missionNodes = [
   {
     "id": "HC3_ClosingDoors",
     "name": "HC3_ClosingDoors",
-    "displayName": "Palace Rooms (Concubine Lair): Closing Doors",
+    "displayName": "Palace Rooms (Concubine Lair): First Floor Doors Close (Fight 1 Entry)",
     "kind": "item",
     "hash": "0x2db94022",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16277,13 +16481,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight03_ResumeElikaForSaveMe",
     "name": "HC3_Fight03_ResumeElikaForSaveMe",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 03 Resume Elika For Death Storage",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 3: Elika Able to Save Again",
     "kind": "item",
     "hash": "0x3c1f91e9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16320,13 +16524,13 @@ const missionNodes = [
   {
     "id": "HC3_After_Final_Fight",
     "name": "HC3_After_Final_Fight",
-    "displayName": "Palace Rooms (Concubine Lair): After Final Fight",
+    "displayName": "Palace Rooms (Concubine Lair): Concubine Beaten",
     "kind": "item",
     "hash": "0x3c1f86f2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16363,13 +16567,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight01_Manager",
     "name": "HC3_Fight01_Manager",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 01 Manager",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 1: Starts After All Six Clones",
     "kind": "item",
     "hash": "0x2e1bc007",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16406,13 +16610,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight01_Counter_01",
     "name": "HC3_Fight01_Counter_01",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 01 Counter 01",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 1: Elika Clones Counted",
     "kind": "item",
     "hash": "0x2e1bc2ae",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16449,13 +16653,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight01_WatchConcubineHealth",
     "name": "HC3_Fight01_WatchConcubineHealth",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 01 Watch Concubine Health",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 1: Ends at 66% Health",
     "kind": "item",
     "hash": "0x2e1bc7b0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16485,7 +16689,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -16499,13 +16707,13 @@ const missionNodes = [
   {
     "id": "HC3_ClosingDoors2",
     "name": "HC3_ClosingDoors2",
-    "displayName": "Palace Rooms (Concubine Lair): Closing Doors 2",
+    "displayName": "Palace Rooms (Concubine Lair): Second Floor Doors Close (Fight 2 Starts)",
     "kind": "item",
     "hash": "0x3569ebfa",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16542,13 +16750,13 @@ const missionNodes = [
   {
     "id": "HC3_After_Healing",
     "name": "HC3_After_Healing",
-    "displayName": "Palace Rooms (Concubine Lair): After Healing",
+    "displayName": "Palace Rooms (Concubine Lair): Healed (Completes the Lair)",
     "kind": "item",
     "hash": "0xd405e879",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16578,7 +16786,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -16592,13 +16804,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight03_CaptureElika",
     "name": "HC3_Fight03_CaptureElika",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 03 Capture Elika",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 3: Concubine Captures Elika (Jump Scene)",
     "kind": "item",
     "hash": "0x3c1f8042",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16635,13 +16847,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight03_StartFightAfterSaveMe",
     "name": "HC3_Fight03_StartFightAfterSaveMe",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 03 Start Fight After Death Storage",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 3: Starts After Elika Saves the Prince",
     "kind": "item",
     "hash": "0x3c1f9c30",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16678,13 +16890,13 @@ const missionNodes = [
   {
     "id": "HC3_Fight02_WatchConcubineHealth",
     "name": "HC3_Fight02_WatchConcubineHealth",
-    "displayName": "Palace Rooms (Concubine Lair): Fight 02 Watch Concubine Health",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 2: Ends at 33% Health",
     "kind": "item",
     "hash": "0x3569f034",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16714,7 +16926,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -16728,13 +16944,13 @@ const missionNodes = [
   {
     "id": "HC3_BossFight01_LDD",
     "name": "HC3_BossFight01_LDD",
-    "displayName": "Palace Rooms (Concubine Lair): Boss Fight 01 Logic",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 1: Dialogue",
     "kind": "item",
     "hash": "0x65bf3083",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16776,13 +16992,13 @@ const missionNodes = [
   {
     "id": "HC3_BossFight03_LDD",
     "name": "HC3_BossFight03_LDD",
-    "displayName": "Palace Rooms (Concubine Lair): Boss Fight 03 Logic",
+    "displayName": "Palace Rooms (Concubine Lair): Fight 3: Dialogue",
     "kind": "item",
     "hash": "0x65bf3086",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC3_LAIR"
     ],
@@ -16819,13 +17035,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_DestroyedColumnTeleport",
     "name": "HC6_SCE_DestroyedColumnTeleport",
-    "displayName": "Cavern: Destroyed Column Teleport",
+    "displayName": "Cavern: Column Breaks, Elika Trapped",
     "kind": "item",
     "hash": "0x2d70c798",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "HC6"
     ],
@@ -16856,7 +17072,7 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ObjectivePlatform",
     "name": "HC6_SCE_ObjectivePlatform",
-    "displayName": "Cavern: Fertile Ground Platform",
+    "displayName": "Cavern: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x3c9736fb",
     "type": "MissionItemList",
@@ -16901,13 +17117,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_UnplugElika",
     "name": "HC6_SCE_UnplugElika",
-    "displayName": "Cavern: Unplug Elika",
+    "displayName": "Cavern: Elika Unavailable While Trapped",
     "kind": "item",
     "hash": "0x3e0f1791",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -16944,13 +17160,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ThirdIllusionDead",
     "name": "HC6_SCE_ThirdIllusionDead",
-    "displayName": "Cavern: Third Illusion Defeated",
+    "displayName": "Cavern: Third Illusion Broken",
     "kind": "item",
     "hash": "0x3e2f4671",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -16987,13 +17203,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_FirstIlusionDead",
     "name": "HC6_SCE_FirstIlusionDead",
-    "displayName": "Cavern: First Illusion Defeated",
+    "displayName": "Cavern: First Illusion Broken",
     "kind": "item",
     "hash": "0x92cd4197",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17023,7 +17239,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -17037,13 +17257,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ArrivingInCirculation",
     "name": "HC6_SCE_ArrivingInCirculation",
-    "displayName": "Cavern: Arrival in Circulation",
+    "displayName": "Cavern: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x88618ac2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17074,13 +17294,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ReturnInCirculation",
     "name": "HC6_SCE_ReturnInCirculation",
-    "displayName": "Cavern: Return to Circulation",
+    "displayName": "Cavern: Enter the Area (Return)",
     "kind": "item",
     "hash": "0x88618ac3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17117,13 +17337,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ElikaBarks",
     "name": "HC6_SCE_ElikaBarks",
-    "displayName": "Cavern: Elika Barks",
+    "displayName": "Cavern: Elika Calls Out",
     "kind": "item",
     "hash": "0x91be49b0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17165,13 +17385,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_SecondIllusionDead",
     "name": "HC6_SCE_SecondIllusionDead",
-    "displayName": "Cavern: Second Illusion Defeated",
+    "displayName": "Cavern: Second Illusion Broken",
     "kind": "item",
     "hash": "0x91be559c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17201,7 +17421,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -17215,13 +17439,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_EndFight",
     "name": "HC6_SCE_EndFight",
-    "displayName": "Cavern: End Fight",
+    "displayName": "Cavern: Concubine Fight Ends",
     "kind": "item",
     "hash": "0x91be574b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17251,7 +17475,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -17265,13 +17493,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_FightIntro",
     "name": "HC6_SCE_FightIntro",
-    "displayName": "Cavern: Fight Intro",
+    "displayName": "Cavern: Concubine Fight Intro",
     "kind": "item",
     "hash": "0x60448a07",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17308,13 +17536,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_FightLDD",
     "name": "HC6_SCE_FightLDD",
-    "displayName": "Cavern: Fight Logic",
+    "displayName": "Cavern: Concubine Fight Dialogue",
     "kind": "item",
     "hash": "0x5ee7c009",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17356,13 +17584,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ConcubineOnFightPlatform",
     "name": "HC6_SCE_ConcubineOnFightPlatform",
-    "displayName": "Cavern: Concubine On Fight Platform",
+    "displayName": "Cavern: Concubine Fight Starts",
     "kind": "item",
     "hash": "0x6fd849a5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17399,13 +17627,13 @@ const missionNodes = [
   {
     "id": "HC6_CapturedElika_Colmap",
     "name": "HC6_CapturedElika_Colmap",
-    "displayName": "Cavern: Captured Elika Collision Map",
+    "displayName": "Cavern: Collision While Elika Is Captured",
     "kind": "item",
     "hash": "0x746cc64b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17447,13 +17675,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_FirstConcubineAtmosphere",
     "name": "HC6_SCE_FirstConcubineAtmosphere",
-    "displayName": "Cavern: First Concubine Atmosphere",
+    "displayName": "Cavern: Concubine Voice (First Illusion)",
     "kind": "item",
     "hash": "0xce2c014c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17490,13 +17718,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_SecondConcubineAtmosphere",
     "name": "HC6_SCE_SecondConcubineAtmosphere",
-    "displayName": "Cavern: Second Concubine Atmosphere",
+    "displayName": "Cavern: Concubine Voice (Second Illusion)",
     "kind": "item",
     "hash": "0xce2c0170",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17533,13 +17761,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_ThirdConcubineAtmosphere",
     "name": "HC6_SCE_ThirdConcubineAtmosphere",
-    "displayName": "Cavern: Third Concubine Atmosphere",
+    "displayName": "Cavern: Concubine Voice (Third Illusion)",
     "kind": "item",
     "hash": "0xce2c0193",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17576,13 +17804,13 @@ const missionNodes = [
   {
     "id": "HC6_SCE_RemoveJumpAbility",
     "name": "HC6_SCE_RemoveJumpAbility",
-    "displayName": "Cavern: Remove Jump Ability",
+    "displayName": "Cavern: Jump Disabled",
     "kind": "item",
     "hash": "0xdb0e9757",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6"
     ],
@@ -17619,7 +17847,7 @@ const missionNodes = [
   {
     "id": "HC5_ObjectivePlatform",
     "name": "HC5_ObjectivePlatform",
-    "displayName": "Royal Spire: Fertile Ground Platform",
+    "displayName": "Royal Spire: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x46d94097",
     "type": "MissionItemList",
@@ -17662,13 +17890,13 @@ const missionNodes = [
   {
     "id": "HC5_001_FightIntro",
     "name": "HC5_001_FightIntro",
-    "displayName": "Royal Spire: Fight Intro",
+    "displayName": "Royal Spire: Concubine Fight Starts",
     "kind": "item",
     "hash": "0x4d8bcef0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17705,13 +17933,13 @@ const missionNodes = [
   {
     "id": "HC5_002_FightEnd",
     "name": "HC5_002_FightEnd",
-    "displayName": "Royal Spire: Fight End",
+    "displayName": "Royal Spire: Concubine Fight Ends",
     "kind": "item",
     "hash": "0x4d8bcef4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17743,23 +17971,23 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC5_TRG_Checkpoint_008"
           },
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "HC5_RLever_01_001"
           },
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "HC5_RLever_01_001"
           },
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "HC5_RLever_01_001"
           },
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "HC5_RLever_01_001"
           }
         ]
@@ -17782,7 +18010,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17822,7 +18050,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -17838,13 +18070,13 @@ const missionNodes = [
   {
     "id": "HC5_003_Arriving_In_Circulation",
     "name": "HC5_003_Arriving_In_Circulation",
-    "displayName": "Royal Spire: Arrival in Circulation",
+    "displayName": "Royal Spire: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x91cb3da6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17875,13 +18107,13 @@ const missionNodes = [
   {
     "id": "HC5_003_Arriving_On_Platform",
     "name": "HC5_003_Arriving_On_Platform",
-    "displayName": "Royal Spire: Arriving On Platform",
+    "displayName": "Royal Spire: Arrive at the Tower With the Blue Plate Power",
     "kind": "item",
     "hash": "0x91cb3daa",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17912,13 +18144,13 @@ const missionNodes = [
   {
     "id": "HC5_Leaving_Bubble",
     "name": "HC5_Leaving_Bubble",
-    "displayName": "Royal Spire: Leaving Fertile Ground Level",
+    "displayName": "Royal Spire: Leave the Area",
     "kind": "item",
     "hash": "0xa32c0004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17955,13 +18187,13 @@ const missionNodes = [
   {
     "id": "HC5_IntroToConcubine",
     "name": "HC5_IntroToConcubine",
-    "displayName": "Royal Spire: Intro To Concubine",
+    "displayName": "Royal Spire: Concubine Seen on the Way Up",
     "kind": "item",
     "hash": "0x9208f6eb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -17998,13 +18230,13 @@ const missionNodes = [
   {
     "id": "HC5_FinalPlatform",
     "name": "HC5_FinalPlatform",
-    "displayName": "Royal Spire: Final Platform",
+    "displayName": "Royal Spire: Last Platform Before the Fight",
     "kind": "item",
     "hash": "0x9208f6f2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -18046,13 +18278,13 @@ const missionNodes = [
   {
     "id": "HC5_ReturnInCirculation",
     "name": "HC5_ReturnInCirculation",
-    "displayName": "Royal Spire: Return to Circulation",
+    "displayName": "Royal Spire: Enter the Area (Return)",
     "kind": "item",
     "hash": "0xa27ee938",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -18089,13 +18321,13 @@ const missionNodes = [
   {
     "id": "HC5_FightLDD",
     "name": "HC5_FightLDD",
-    "displayName": "Royal Spire: Fight Logic",
+    "displayName": "Royal Spire: Concubine Fight Dialogue",
     "kind": "item",
     "hash": "0x5f72c004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -18137,13 +18369,13 @@ const missionNodes = [
   {
     "id": "HC5_Fight_ElikaMonitor",
     "name": "HC5_Fight_ElikaMonitor",
-    "displayName": "Royal Spire: Fight Elika Monitor",
+    "displayName": "Royal Spire: Check if Elika Was Knocked Down",
     "kind": "item",
     "hash": "0xe257abf7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -18185,13 +18417,13 @@ const missionNodes = [
   {
     "id": "HC5_ODD_FailedGrapple",
     "name": "HC5_ODD_FailedGrapple",
-    "displayName": "Royal Spire: Dialogue: Failed Hand of Ormazd (Blue Plate)",
+    "displayName": "Royal Spire: Dialogue: Blue Plates Cannot Be Used Yet",
     "kind": "item",
     "hash": "0xe622989d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5"
     ],
@@ -18233,13 +18465,13 @@ const missionNodes = [
   {
     "id": "HC4_CIN_ConcubineEscapes",
     "name": "HC4_CIN_ConcubineEscapes",
-    "displayName": "Coronation Hall: Cutscene: Concubine Escapes",
+    "displayName": "Coronation Hall: Concubine Fight Ends (Cutscene)",
     "kind": "item",
     "hash": "0x493ec0fc",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18276,7 +18508,7 @@ const missionNodes = [
   {
     "id": "HC4_Objective_Platform",
     "name": "HC4_Objective_Platform",
-    "displayName": "Coronation Hall: Fertile Ground Platform",
+    "displayName": "Coronation Hall: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x493ec0e9",
     "type": "MissionItemList",
@@ -18324,13 +18556,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_ConcubineReturns",
     "name": "HC4_SE_ConcubineReturns",
-    "displayName": "Coronation Hall: Concubine Returns",
+    "displayName": "Coronation Hall: Concubine Fight Starts",
     "kind": "item",
     "hash": "0x493ec0fb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18367,13 +18599,13 @@ const missionNodes = [
   {
     "id": "HC4_CIN_ElikaTrapped",
     "name": "HC4_CIN_ElikaTrapped",
-    "displayName": "Coronation Hall: Cutscene: Elika Trapped",
+    "displayName": "Coronation Hall: Elika Trapped (Cutscene)",
     "kind": "item",
     "hash": "0x493ec0f3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18397,7 +18629,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -18411,13 +18647,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_1rstillusion",
     "name": "HC4_SE_1rstillusion",
-    "displayName": "Coronation Hall: First Illusion",
+    "displayName": "Coronation Hall: First Illusion Broken",
     "kind": "item",
     "hash": "0x493ec0f4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18454,13 +18690,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_IfPlayerDiesWhenElikaTrappedActivate2ndCOL",
     "name": "HC4_SE_IfPlayerDiesWhenElikaTrappedActivate2ndCOL",
-    "displayName": "Coronation Hall: If Player Dies When Elika Trapped Activate 2nd Collision",
+    "displayName": "Coronation Hall: Extra Collision if the Prince Falls While Elika Is Trapped",
     "kind": "item",
     "hash": "0xd89747a8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18502,13 +18738,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_4thIllusion",
     "name": "HC4_SE_4thIllusion",
-    "displayName": "Coronation Hall: Fourth Illusion",
+    "displayName": "Coronation Hall: Fourth Illusion Appears",
     "kind": "item",
     "hash": "0x493ec0f6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18545,13 +18781,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_ActivateFertileGround",
     "name": "HC4_SE_ActivateFertileGround",
-    "displayName": "Coronation Hall: Activate Fertile Ground",
+    "displayName": "Coronation Hall: Fertile Ground Switched On",
     "kind": "item",
     "hash": "0x5d328b6d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18594,7 +18830,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18629,7 +18865,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -18637,7 +18877,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC4_TRG_Checkpoint_009"
           }
         ]
@@ -18661,7 +18901,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18685,7 +18925,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -18693,7 +18937,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "HC4_TRG_Checkpoint_005"
           }
         ]
@@ -18710,13 +18954,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_TrapsReleased",
     "name": "HC4_SE_TrapsReleased",
-    "displayName": "Coronation Hall: Traps Released",
+    "displayName": "Coronation Hall: Corruption Traps Released",
     "kind": "item",
     "hash": "0x493ec0fa",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18753,13 +18997,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_BossFightLDD",
     "name": "HC4_SE_BossFightLDD",
-    "displayName": "Coronation Hall: Boss Fight Logic",
+    "displayName": "Coronation Hall: Concubine Fight Dialogue",
     "kind": "item",
     "hash": "0x67e54031",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18801,13 +19045,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_ExtendedDeathHeightSlides",
     "name": "HC4_SE_ExtendedDeathHeightSlides",
-    "displayName": "Coronation Hall: Extended Death Height Slides",
+    "displayName": "Coronation Hall: Longer Falls Allowed on the Slides (Until Fourth Illusion Is Broken)",
     "kind": "item",
     "hash": "0x892ad88f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18850,7 +19094,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18893,7 +19137,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18930,13 +19174,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_KeepElikaTrapped",
     "name": "HC4_SE_KeepElikaTrapped",
-    "displayName": "Coronation Hall: Keep Elika Trapped",
+    "displayName": "Coronation Hall: Elika Stays Trapped",
     "kind": "item",
     "hash": "0x8a6698b7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -18973,13 +19217,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_2ndillusion",
     "name": "HC4_SE_2ndillusion",
-    "displayName": "Coronation Hall: Second Illusion",
+    "displayName": "Coronation Hall: Second Illusion Broken",
     "kind": "item",
     "hash": "0x8c088000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -19016,13 +19260,13 @@ const missionNodes = [
   {
     "id": "HC4_SE_3rdillusion",
     "name": "HC4_SE_3rdillusion",
-    "displayName": "Coronation Hall: Third Illusion",
+    "displayName": "Coronation Hall: Third Illusion Broken",
     "kind": "item",
     "hash": "0x8c088001",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_CentralPeak"
     ],
@@ -19059,13 +19303,13 @@ const missionNodes = [
   {
     "id": "HC1_ArrivingInHC",
     "name": "HC1_ArrivingInHC",
-    "displayName": "Spire of Dreams: Arriving In HC",
+    "displayName": "Spire of Dreams: First Arrival in the Palace Through Here",
     "kind": "item",
     "hash": "0xa27ed621",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC_ArrivingInHC"
     ],
@@ -19096,13 +19340,13 @@ const missionNodes = [
   {
     "id": "HC5_ArrivingInHC",
     "name": "HC5_ArrivingInHC",
-    "displayName": "Royal Spire: Arriving In HC",
+    "displayName": "Royal Spire: First Arrival in the Palace Through Here",
     "kind": "item",
     "hash": "0xa27ed622",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC_ArrivingInHC"
     ],
@@ -19133,13 +19377,13 @@ const missionNodes = [
   {
     "id": "HC6_ArrivingInHC",
     "name": "HC6_ArrivingInHC",
-    "displayName": "Cavern: Arriving In HC",
+    "displayName": "Cavern: First Arrival in the Palace Through Here",
     "kind": "item",
     "hash": "0xa27ed623",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC_ArrivingInHC"
     ],
@@ -19170,7 +19414,7 @@ const missionNodes = [
   {
     "id": "LR1_ObjectivePlatform",
     "name": "LR1_ObjectivePlatform",
-    "displayName": "Tower of Ormazd: Fertile Ground Platform",
+    "displayName": "Tower of Ormazd: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x06c5a282",
     "type": "MissionItemList",
@@ -19216,7 +19460,7 @@ const missionNodes = [
   {
     "id": "LR1_WarriorFight_Sequence",
     "name": "LR1_WarriorFight_Sequence",
-    "displayName": "Tower of Ormazd: Warrior Fight Sequence",
+    "displayName": "Tower of Ormazd: Warrior Fight",
     "kind": "item",
     "hash": "0x52884f0f",
     "type": "MissionItemList",
@@ -19261,13 +19505,13 @@ const missionNodes = [
   {
     "id": "LR1_SE_026_GPBubbleHealing",
     "name": "LR1_SE_026_GPBubbleHealing",
-    "displayName": "Tower of Ormazd: GP Fertile Ground Level Healing",
+    "displayName": "Tower of Ormazd: Dialogue While Healing",
     "kind": "item",
     "hash": "0x70d5505d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1"
     ],
@@ -19304,13 +19548,13 @@ const missionNodes = [
   {
     "id": "LR1_TOWER_COLLAPSE",
     "name": "LR1_TOWER_COLLAPSE",
-    "displayName": "Tower of Ormazd: TOWER COLLAPSE",
+    "displayName": "Tower of Ormazd: Tower Falls Apart on the Way Up (12 Places)",
     "kind": "item",
     "hash": "0x06c5a2b6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "LR1"
     ],
@@ -19413,13 +19657,13 @@ const missionNodes = [
   {
     "id": "LR1_SE_018_1stBalcony",
     "name": "LR1_SE_018_1stBalcony",
-    "displayName": "Tower of Ormazd: 1st Balcony",
+    "displayName": "Tower of Ormazd: First Balcony",
     "kind": "item",
     "hash": "0x68cbde96",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1"
     ],
@@ -19462,7 +19706,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1"
     ],
@@ -19502,7 +19746,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -19510,7 +19758,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "LR1_TRG_CheckPoint_012"
           }
         ]
@@ -19529,13 +19777,13 @@ const missionNodes = [
   {
     "id": "LR1_Tower_Collapse_014",
     "name": "LR1_Tower_Collapse_014",
-    "displayName": "Tower of Ormazd: Tower Collapse 014",
+    "displayName": "Tower of Ormazd: Tower Falls Apart (Place 14, After Healing)",
     "kind": "item",
     "hash": "0x8cb0164a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1"
     ],
@@ -19577,13 +19825,13 @@ const missionNodes = [
   {
     "id": "LR1_TOWER_COLLAPSE_013",
     "name": "LR1_TOWER_COLLAPSE_013",
-    "displayName": "Tower of Ormazd: TOWER COLLAPSE 013",
+    "displayName": "Tower of Ormazd: Tower Falls Apart (Place 13)",
     "kind": "item",
     "hash": "0xb745c002",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1"
     ],
@@ -19620,13 +19868,13 @@ const missionNodes = [
   {
     "id": "LR3_SCE_WARRIOR_Stage1",
     "name": "LR3_SCE_WARRIOR_Stage1",
-    "displayName": "Warrior's Fortress: WARRIOR Stage 1",
+    "displayName": "Warrior's Fortress: Stage 1: Knock the Warrior off the First Platform",
     "kind": "item",
     "hash": "0x4f318004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19657,13 +19905,13 @@ const missionNodes = [
   {
     "id": "LR3_SCE_WARRIOR_Stage2",
     "name": "LR3_SCE_WARRIOR_Stage2",
-    "displayName": "Warrior's Fortress: WARRIOR Stage 2",
+    "displayName": "Warrior's Fortress: Stage 2: Break the Second Platform",
     "kind": "item",
     "hash": "0x4f318005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19700,13 +19948,13 @@ const missionNodes = [
   {
     "id": "LR35_CIN_007_AfterEscapingFortress",
     "name": "LR35_CIN_007_AfterEscapingFortress",
-    "displayName": "Warrior's Fortress <-> City of Light: Cutscene - After Escaping Fortress",
+    "displayName": "Warrior's Fortress <-> City of Light: After Escaping the Fortress (Completes the Lair)",
     "kind": "item",
     "hash": "0x5894006c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19743,13 +19991,13 @@ const missionNodes = [
   {
     "id": "LR35_StickCollapse_05",
     "name": "LR35_StickCollapse_05",
-    "displayName": "Warrior's Fortress <-> City of Light: Stick Collapse 05",
+    "displayName": "Warrior's Fortress <-> City of Light: Corridor Collapses 5 (Optional)",
     "kind": "item",
     "hash": "0x740b002d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19786,13 +20034,13 @@ const missionNodes = [
   {
     "id": "LR3_CIN_002_FightPlatform",
     "name": "LR3_CIN_002_FightPlatform",
-    "displayName": "Warrior's Fortress: Cutscene: Fight Platform",
+    "displayName": "Warrior's Fortress: Warrior Fight Starts (Cutscene)",
     "kind": "item",
     "hash": "0x5894006a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19823,13 +20071,13 @@ const missionNodes = [
   {
     "id": "LR35_StickCollapse_01",
     "name": "LR35_StickCollapse_01",
-    "displayName": "Warrior's Fortress <-> City of Light: Stick Collapse 01",
+    "displayName": "Warrior's Fortress <-> City of Light: Corridor Collapses 1 (Needed to Finish)",
     "kind": "item",
     "hash": "0x71394b2b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19866,13 +20114,13 @@ const missionNodes = [
   {
     "id": "LR35_StickCollapse_02",
     "name": "LR35_StickCollapse_02",
-    "displayName": "Warrior's Fortress <-> City of Light: Stick Collapse 02",
+    "displayName": "Warrior's Fortress <-> City of Light: Corridor Collapses 2 (Optional)",
     "kind": "item",
     "hash": "0x740b002a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19909,13 +20157,13 @@ const missionNodes = [
   {
     "id": "LR35_StickCollapse_03",
     "name": "LR35_StickCollapse_03",
-    "displayName": "Warrior's Fortress <-> City of Light: Stick Collapse 03",
+    "displayName": "Warrior's Fortress <-> City of Light: Corridor Collapses 3 (Optional)",
     "kind": "item",
     "hash": "0x740b002b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19952,13 +20200,13 @@ const missionNodes = [
   {
     "id": "LR35_StickCollapse_04",
     "name": "LR35_StickCollapse_04",
-    "displayName": "Warrior's Fortress <-> City of Light: Stick Collapse 04",
+    "displayName": "Warrior's Fortress <-> City of Light: Corridor Collapses 4 (Optional)",
     "kind": "item",
     "hash": "0x740b002c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -19995,13 +20243,13 @@ const missionNodes = [
   {
     "id": "LR3_SCE_WARRIOR_Outro",
     "name": "LR3_SCE_WARRIOR_Outro",
-    "displayName": "Warrior's Fortress: WARRIOR Outro",
+    "displayName": "Warrior's Fortress: Warrior Beaten",
     "kind": "item",
     "hash": "0x5e9c1460",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -20031,13 +20279,22 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "signal",
+            "target": "LR3_SCE_Active_ChkPoint"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -20051,13 +20308,13 @@ const missionNodes = [
   {
     "id": "LR3_SCE_Warrior_LDD_001",
     "name": "LR3_SCE_Warrior_LDD_001",
-    "displayName": "Warrior's Fortress: Warrior Logic 001",
+    "displayName": "Warrior's Fortress: Stage 1: Dialogue",
     "kind": "item",
     "hash": "0x67b80003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -20099,13 +20356,13 @@ const missionNodes = [
   {
     "id": "LR3_SCE_WARRIOR_TAUNT",
     "name": "LR3_SCE_WARRIOR_TAUNT",
-    "displayName": "Warrior's Fortress: WARRIOR TAUNT",
+    "displayName": "Warrior's Fortress: Stage 2: Warrior Weakens (Dialogue)",
     "kind": "item",
     "hash": "0x5e9c1462",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -20147,13 +20404,13 @@ const missionNodes = [
   {
     "id": "LR3_CIN_ArriveAtStick",
     "name": "LR3_CIN_ArriveAtStick",
-    "displayName": "Warrior's Fortress: Cutscene: Arrive At Stick",
+    "displayName": "Warrior's Fortress: Leave the Arena (Stage 3)",
     "kind": "item",
     "hash": "0xd58b8049",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR3_LAIR"
     ],
@@ -20190,7 +20447,7 @@ const missionNodes = [
   {
     "id": "LR6_ObjectivePlatform",
     "name": "LR6_ObjectivePlatform",
-    "displayName": "City Gate: Fertile Ground Platform",
+    "displayName": "City Gate: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x155214df",
     "type": "MissionItemList",
@@ -20234,13 +20491,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_Collapse_03",
     "name": "LR6_SCE_Collapse_03",
-    "displayName": "City Gate: Collapse 03",
+    "displayName": "City Gate: Path Collapses 3",
     "kind": "item",
     "hash": "0x155214e0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "LR6"
     ],
@@ -20277,13 +20534,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_FIGHT",
     "name": "LR6_SCE_FIGHT",
-    "displayName": "City Gate: FIGHT",
+    "displayName": "City Gate: Warrior Fight (Platform Breaks)",
     "kind": "item",
     "hash": "0x155214f1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20320,13 +20577,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_WarriorWatches",
     "name": "LR6_SCE_WarriorWatches",
-    "displayName": "City Gate: Warrior Watches",
+    "displayName": "City Gate: Warrior Watches the Prince",
     "kind": "item",
     "hash": "0x8f668d98",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20357,13 +20614,13 @@ const missionNodes = [
   {
     "id": "LR6_FightIntro",
     "name": "LR6_FightIntro",
-    "displayName": "City Gate: Fight Intro",
+    "displayName": "City Gate: Warrior Fight Starts",
     "kind": "item",
     "hash": "0xa411d3d4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20400,13 +20657,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_FightOutro",
     "name": "LR6_SCE_FightOutro",
-    "displayName": "City Gate: Fight Outro",
+    "displayName": "City Gate: Warrior Fight Ends",
     "kind": "item",
     "hash": "0xa411d2b2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20436,7 +20693,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -20444,7 +20705,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "LR6_FIGHT_Warrior_Spawner"
           }
         ]
@@ -20461,13 +20722,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_Warrior_LDD",
     "name": "LR6_SCE_Warrior_LDD",
-    "displayName": "City Gate: Warrior Logic",
+    "displayName": "City Gate: Warrior Fight Dialogue",
     "kind": "item",
     "hash": "0x6fb2c000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20509,13 +20770,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_Collapse_02",
     "name": "LR6_SCE_Collapse_02",
-    "displayName": "City Gate: Collapse 02",
+    "displayName": "City Gate: Path Collapses 2",
     "kind": "item",
     "hash": "0x8c080005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20547,15 +20808,15 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "LR6_TRG_Checkpoint_004"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "LR6_TRG_Checkpoint_005"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "LR6_TRG_Checkpoint_008"
           }
         ]
@@ -20572,13 +20833,13 @@ const missionNodes = [
   {
     "id": "LR6_SCE_Collapse_01",
     "name": "LR6_SCE_Collapse_01",
-    "displayName": "City Gate: Collapse 01",
+    "displayName": "City Gate: Path Collapses 1",
     "kind": "item",
     "hash": "0x8c080008",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6"
     ],
@@ -20604,7 +20865,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "LR6_TRG_Checkpoint_004"
           }
         ]
@@ -20621,7 +20882,7 @@ const missionNodes = [
   {
     "id": "LR4_ObjectivePlatform",
     "name": "LR4_ObjectivePlatform",
-    "displayName": "Queen's Tower: Fertile Ground Platform",
+    "displayName": "Queen's Tower: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x3c378082",
     "type": "MissionItemList",
@@ -20666,7 +20927,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4"
     ],
@@ -20706,7 +20967,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -20722,13 +20987,13 @@ const missionNodes = [
   {
     "id": "LR4_Fight",
     "name": "LR4_Fight",
-    "displayName": "Queen's Tower: Fight",
+    "displayName": "Queen's Tower: Warrior Fight (Trap Doors)",
     "kind": "item",
     "hash": "0x3c378084",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4"
     ],
@@ -20763,7 +21028,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -20778,13 +21047,13 @@ const missionNodes = [
   {
     "id": "LR4_ExitDoor",
     "name": "LR4_ExitDoor",
-    "displayName": "Queen's Tower: Exit Door",
+    "displayName": "Queen's Tower: Exit Door Opens",
     "kind": "item",
     "hash": "0x3c378085",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4"
     ],
@@ -20821,13 +21090,13 @@ const missionNodes = [
   {
     "id": "LR4_SE_012_EnteringBubble",
     "name": "LR4_SE_012_EnteringBubble",
-    "displayName": "Queen's Tower: Entering Fertile Ground Level",
+    "displayName": "Queen's Tower: First Green Plate Used in the Area",
     "kind": "item",
     "hash": "0x5a935e93",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4"
     ],
@@ -20858,13 +21127,13 @@ const missionNodes = [
   {
     "id": "LR4_SCE_Warrior_LDD",
     "name": "LR4_SCE_Warrior_LDD",
-    "displayName": "Queen's Tower: Warrior Logic",
+    "displayName": "Queen's Tower: Warrior Fight Dialogue",
     "kind": "item",
     "hash": "0x6ee90003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4"
     ],
@@ -20901,7 +21170,7 @@ const missionNodes = [
   {
     "id": "LR2_ObjectivePlatform",
     "name": "LR2_ObjectivePlatform",
-    "displayName": "Tower of Ahriman: Fertile Ground Platform",
+    "displayName": "Tower of Ahriman: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x3e11c05e",
     "type": "MissionItemList",
@@ -20948,13 +21217,13 @@ const missionNodes = [
   {
     "id": "LR2_ObjPlatform_PuzzleNotCompleted",
     "name": "LR2_ObjPlatform_PuzzleNotCompleted",
-    "displayName": "Tower of Ahriman: Platform (Puzzle Incomplete)",
+    "displayName": "Tower of Ahriman: Arrive at Fertile Ground Platform (Puzzle Not Solved)",
     "kind": "item",
     "hash": "0x3e11c05f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2"
     ],
@@ -20996,7 +21265,7 @@ const missionNodes = [
   {
     "id": "LR2_Puzzles_Challenges",
     "name": "LR2_Puzzles_Challenges",
-    "displayName": "Tower of Ahriman: Puzzles Challenges",
+    "displayName": "Tower of Ahriman: Crank Puzzle",
     "kind": "item",
     "hash": "0x50c411e6",
     "type": "MissionItemList",
@@ -21042,7 +21311,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -21057,13 +21330,13 @@ const missionNodes = [
   {
     "id": "LR2_002_Fight",
     "name": "LR2_002_Fight",
-    "displayName": "Tower of Ahriman: Fight",
+    "displayName": "Tower of Ahriman: Warrior Fight Starts",
     "kind": "item",
     "hash": "0x3e11c0fb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2"
     ],
@@ -21110,13 +21383,13 @@ const missionNodes = [
   {
     "id": "LR2_001_ChallengeBeginning",
     "name": "LR2_001_ChallengeBeginning",
-    "displayName": "Tower of Ahriman: Challenge Beginning",
+    "displayName": "Tower of Ahriman: Climb After the Puzzle Starts",
     "kind": "item",
     "hash": "0x3e11c101",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2"
     ],
@@ -21153,7 +21426,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2"
     ],
@@ -21193,7 +21466,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -21209,13 +21486,13 @@ const missionNodes = [
   {
     "id": "LR2_EndOfFight",
     "name": "LR2_EndOfFight",
-    "displayName": "Tower of Ahriman: End Of Fight",
+    "displayName": "Tower of Ahriman: Warrior Fight Ends (Two Struggles Won)",
     "kind": "item",
     "hash": "0x6c0f8067",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2"
     ],
@@ -21247,8 +21524,11 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "LR2_TRG_Checkpoint_012"
+          },
+          {
+            "op": "autosave"
           }
         ]
       }
@@ -21264,13 +21544,13 @@ const missionNodes = [
   {
     "id": "LR2_SCE_Warrior_LDD",
     "name": "LR2_SCE_Warrior_LDD",
-    "displayName": "Tower of Ahriman: Warrior Logic",
+    "displayName": "Tower of Ahriman: Warrior Fight Dialogue",
     "kind": "item",
     "hash": "0x6fb2ded5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2"
     ],
@@ -21312,7 +21592,7 @@ const missionNodes = [
   {
     "id": "LR5_ObjectivePlatform",
     "name": "LR5_ObjectivePlatform",
-    "displayName": "City of Light: Fertile Ground Platform",
+    "displayName": "City of Light: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x45628fa0",
     "type": "MissionItemList",
@@ -21358,13 +21638,13 @@ const missionNodes = [
   {
     "id": "LR5_TrapRelease",
     "name": "LR5_TrapRelease",
-    "displayName": "City of Light: Trap Release",
+    "displayName": "City of Light: First Blue Plate Used, Then Traps Released",
     "kind": "item",
     "hash": "0x45628fc5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21401,13 +21681,13 @@ const missionNodes = [
   {
     "id": "LR5_Fight",
     "name": "LR5_Fight",
-    "displayName": "City of Light: Fight",
+    "displayName": "City of Light: Warrior Fight (Lock Him in the Cell)",
     "kind": "item",
     "hash": "0x45628fc6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21437,7 +21717,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -21451,13 +21735,13 @@ const missionNodes = [
   {
     "id": "LR5_FightIntro",
     "name": "LR5_FightIntro",
-    "displayName": "City of Light: Fight Intro",
+    "displayName": "City of Light: Warrior Fight Starts",
     "kind": "item",
     "hash": "0x310c1e92",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21500,7 +21784,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21540,7 +21824,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -21562,7 +21850,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21599,13 +21887,13 @@ const missionNodes = [
   {
     "id": "LR5_MiddleOfWallRun",
     "name": "LR5_MiddleOfWallRun",
-    "displayName": "City of Light: Middle Of Wall Run",
+    "displayName": "City of Light: Dialogue During the Wall Run",
     "kind": "item",
     "hash": "0xc71926b7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21642,13 +21930,13 @@ const missionNodes = [
   {
     "id": "LR5_CallElikaWhenHealing",
     "name": "LR5_CallElikaWhenHealing",
-    "displayName": "City of Light: Call Elika When Healing",
+    "displayName": "City of Light: Call Elika for the Healing",
     "kind": "item",
     "hash": "0x7ae14024",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21685,13 +21973,13 @@ const missionNodes = [
   {
     "id": "LR5_Warriorlooping",
     "name": "LR5_Warriorlooping",
-    "displayName": "City of Light: Warriorlooping",
+    "displayName": "City of Light: Warrior Waits in the Background",
     "kind": "item",
     "hash": "0x69ad0005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5"
     ],
@@ -21722,13 +22010,13 @@ const missionNodes = [
   {
     "id": "LR6_SE_002_1stArriveInCirculation",
     "name": "LR6_SE_002_1stArriveInCirculation",
-    "displayName": "City Gate: 1st Arrive In Circulation",
+    "displayName": "City Gate: First Arrival in the City Through Here",
     "kind": "item",
     "hash": "0x5b73c006",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR_1stArriveInCirculation"
     ],
@@ -21759,13 +22047,13 @@ const missionNodes = [
   {
     "id": "LR1_ODD_003_1stArriveInCirculation",
     "name": "LR1_ODD_003_1stArriveInCirculation",
-    "displayName": "Tower of Ormazd: Dialogue: 1st Arrive In Circulation",
+    "displayName": "Tower of Ormazd: Dialogue: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x5b73c007",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR_1stArriveInCirculation"
     ],
@@ -21796,13 +22084,13 @@ const missionNodes = [
   {
     "id": "LR4_CIN_1stArrive_in_Circulation",
     "name": "LR4_CIN_1stArrive_in_Circulation",
-    "displayName": "Queen's Tower: Cutscene: 1st Arrive in Circulation",
+    "displayName": "Queen's Tower: First Arrival in the City Through Here (Cutscene)",
     "kind": "item",
     "hash": "0xa7876a42",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CIN_1stArrive_in_Circulation"
     ],
@@ -21833,13 +22121,13 @@ const missionNodes = [
   {
     "id": "LR1_CIN_1stArrive_in_Circulation",
     "name": "LR1_CIN_1stArrive_in_Circulation",
-    "displayName": "Tower of Ormazd: Cutscene: 1st Arrive in Circulation",
+    "displayName": "Tower of Ormazd: First Arrival in the City Through Here (Cutscene)",
     "kind": "item",
     "hash": "0xa7876a43",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "CIN_1stArrive_in_Circulation"
     ],
@@ -21870,13 +22158,13 @@ const missionNodes = [
   {
     "id": "OB1_001_BossFight",
     "name": "OB1_001_BossFight",
-    "displayName": "Machinery Ground: Boss Fight",
+    "displayName": "Machinery Ground: Alchemist Fight (Ends at 30% Health)",
     "kind": "item",
     "hash": "0x07e4c000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -21907,7 +22195,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB1_TRG_Checkpoint_002"
           }
         ]
@@ -21925,13 +22213,13 @@ const missionNodes = [
   {
     "id": "OB1_CIN_HealingOnPlatforms",
     "name": "OB1_CIN_HealingOnPlatforms",
-    "displayName": "Machinery Ground: Cutscene: Healing On Platforms",
+    "displayName": "Machinery Ground: Safe Ground Reached (Cutscene)",
     "kind": "item",
     "hash": "0x33590543",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -21968,7 +22256,7 @@ const missionNodes = [
   {
     "id": "OB1_ObjectivePlatform",
     "name": "OB1_ObjectivePlatform",
-    "displayName": "Machinery Ground: Fertile Ground Platform",
+    "displayName": "Machinery Ground: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x07c14045",
     "type": "MissionItemList",
@@ -22015,13 +22303,13 @@ const missionNodes = [
   {
     "id": "OB1_003_Poison",
     "name": "OB1_003_Poison",
-    "displayName": "Machinery Ground: Poison",
+    "displayName": "Machinery Ground: Corrupted Air",
     "kind": "item",
     "hash": "0x0d7b14bb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -22058,13 +22346,13 @@ const missionNodes = [
   {
     "id": "OB1_004_PoisonCleansed",
     "name": "OB1_004_PoisonCleansed",
-    "displayName": "Machinery Ground: Poison Cleansed",
+    "displayName": "Machinery Ground: Corrupted Air Cleared",
     "kind": "item",
     "hash": "0x0d7b17ad",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -22094,7 +22382,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -22108,13 +22400,13 @@ const missionNodes = [
   {
     "id": "OB1_SCE_SE_ArrivingInCirculationFirstTime",
     "name": "OB1_SCE_SE_ArrivingInCirculationFirstTime",
-    "displayName": "Machinery Ground: First Arrival in Circulation",
+    "displayName": "Machinery Ground: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x50dc11bc",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -22145,13 +22437,13 @@ const missionNodes = [
   {
     "id": "OB1_SCE_SE_ReturningInCirculation",
     "name": "OB1_SCE_SE_ReturningInCirculation",
-    "displayName": "Machinery Ground: Return to Circulation",
+    "displayName": "Machinery Ground: Enter the Area (Return)",
     "kind": "item",
     "hash": "0x50dc11bd",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -22199,7 +22491,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -22248,13 +22540,13 @@ const missionNodes = [
   {
     "id": "OB1_BossFightLDD",
     "name": "OB1_BossFightLDD",
-    "displayName": "Machinery Ground: Boss Fight Logic",
+    "displayName": "Machinery Ground: Alchemist Fight Dialogue",
     "kind": "item",
     "hash": "0x679e8017",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1"
     ],
@@ -22291,7 +22583,7 @@ const missionNodes = [
   {
     "id": "OB2_ObjectivePlatform",
     "name": "OB2_ObjectivePlatform",
-    "displayName": "Heaven's Stair: Fertile Ground Platform",
+    "displayName": "Heaven's Stair: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x16e740ee",
     "type": "MissionItemList",
@@ -22337,13 +22629,13 @@ const missionNodes = [
   {
     "id": "OB2_001_GenericFight",
     "name": "OB2_001_GenericFight",
-    "displayName": "Heaven's Stair: Generic Fight",
+    "displayName": "Heaven's Stair: Soldier Fight",
     "kind": "item",
     "hash": "0x16e771bf",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22374,7 +22666,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB2_TRIGGER_Checkpoint_003"
           }
         ]
@@ -22392,13 +22684,13 @@ const missionNodes = [
   {
     "id": "OB2_002_ChallengeIntro",
     "name": "OB2_002_ChallengeIntro",
-    "displayName": "Heaven's Stair: Challenge Intro",
+    "displayName": "Heaven's Stair: Ring Switch Challenge Intro",
     "kind": "item",
     "hash": "0x16e771c0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22435,13 +22727,13 @@ const missionNodes = [
   {
     "id": "OB2_003_GooGasActivation",
     "name": "OB2_003_GooGasActivation",
-    "displayName": "Heaven's Stair: Goo Gas Activation",
+    "displayName": "Heaven's Stair: Corruption Gas Starts",
     "kind": "item",
     "hash": "0x16e771d1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22478,13 +22770,13 @@ const missionNodes = [
   {
     "id": "OB2_005_BossFight",
     "name": "OB2_005_BossFight",
-    "displayName": "Heaven's Stair: Boss Fight",
+    "displayName": "Heaven's Stair: Alchemist Fight",
     "kind": "item",
     "hash": "0x16e771c2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22521,7 +22813,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB2_TRIGGER_Checkpoint_012"
           }
         ]
@@ -22539,13 +22831,13 @@ const missionNodes = [
   {
     "id": "OB2_004_Challenge",
     "name": "OB2_004_Challenge",
-    "displayName": "Heaven's Stair: Challenge",
+    "displayName": "Heaven's Stair: Ring Switch Challenge Completed",
     "kind": "item",
     "hash": "0x17e62795",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22575,7 +22867,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -22595,7 +22891,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB2"
     ],
@@ -22650,13 +22946,13 @@ const missionNodes = [
   {
     "id": "OB2_SCE_FertileGround_001",
     "name": "OB2_SCE_FertileGround_001",
-    "displayName": "Heaven's Stair: Fertile Ground 001",
+    "displayName": "Heaven's Stair: Fertile Ground",
     "kind": "item",
     "hash": "0x5539d95c",
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22696,7 +22992,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -22712,13 +23012,13 @@ const missionNodes = [
   {
     "id": "OB2_SCE_SE_RingSwitches_Activated",
     "name": "OB2_SCE_SE_RingSwitches_Activated",
-    "displayName": "Heaven's Stair: Ring Switches Activated",
+    "displayName": "Heaven's Stair: Ring Switches Used",
     "kind": "item",
     "hash": "0x52fd4000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB2"
     ],
@@ -22779,13 +23079,13 @@ const missionNodes = [
   {
     "id": "OB2_SCE_ODD_AcrossFightGate",
     "name": "OB2_SCE_ODD_AcrossFightGate",
-    "displayName": "Heaven's Stair: Dialogue: Across Fight Gate",
+    "displayName": "Heaven's Stair: Dialogue: Across From the Fight Gate",
     "kind": "item",
     "hash": "0x925dc008",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22816,13 +23116,13 @@ const missionNodes = [
   {
     "id": "OB2_SCE_ArrivingAtTopOfElevator",
     "name": "OB2_SCE_ArrivingAtTopOfElevator",
-    "displayName": "Heaven's Stair: Arriving At Top Of Elevator",
+    "displayName": "Heaven's Stair: Arrive at the Top of the Elevator",
     "kind": "item",
     "hash": "0x925dc009",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22864,13 +23164,13 @@ const missionNodes = [
   {
     "id": "OB2_SCE_ODD_ArrivingInCirculation",
     "name": "OB2_SCE_ODD_ArrivingInCirculation",
-    "displayName": "Heaven's Stair: Dialogue: Arrival in Circulation",
+    "displayName": "Heaven's Stair: Dialogue: Enter the Area",
     "kind": "item",
     "hash": "0x925dc010",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22901,13 +23201,13 @@ const missionNodes = [
   {
     "id": "OB2_FightDoor_Activation",
     "name": "OB2_FightDoor_Activation",
-    "displayName": "Heaven's Stair: Fight Door Activation",
+    "displayName": "Heaven's Stair: Soldier Fight Door",
     "kind": "item",
     "hash": "0x98970030",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22944,13 +23244,13 @@ const missionNodes = [
   {
     "id": "OB2_FightKillMonitor",
     "name": "OB2_FightKillMonitor",
-    "displayName": "Heaven's Stair: Fight Kill Monitor",
+    "displayName": "Heaven's Stair: Alchemist Fight: How the Kill Was Made",
     "kind": "item",
     "hash": "0xcf734576",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -22987,13 +23287,13 @@ const missionNodes = [
   {
     "id": "OB2_BossFight_LDD",
     "name": "OB2_BossFight_LDD",
-    "displayName": "Heaven's Stair: Boss Fight Logic",
+    "displayName": "Heaven's Stair: Alchemist Fight Dialogue",
     "kind": "item",
     "hash": "0x4decc000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2"
     ],
@@ -23035,13 +23335,13 @@ const missionNodes = [
   {
     "id": "OB3_004_FinalFight",
     "name": "OB3_004_FinalFight",
-    "displayName": "Observatory (Alchemist Lair): Final Fight",
+    "displayName": "Observatory (Alchemist Lair): Phase 3: Final Fight",
     "kind": "item",
     "hash": "0x22528ab7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23076,7 +23376,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -23091,13 +23395,13 @@ const missionNodes = [
   {
     "id": "OB3_001_FirstFight",
     "name": "OB3_001_FirstFight",
-    "displayName": "Observatory (Alchemist Lair): First Fight",
+    "displayName": "Observatory (Alchemist Lair): Phase 1: Fight (Ends at 25% Health)",
     "kind": "item",
     "hash": "0x513d00d3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23140,13 +23444,13 @@ const missionNodes = [
   {
     "id": "OB3_002_GenericFight_001",
     "name": "OB3_002_GenericFight_001",
-    "displayName": "Observatory (Alchemist Lair): Generic Fight 001",
+    "displayName": "Observatory (Alchemist Lair): Phase 2: Soldier Fight 1",
     "kind": "item",
     "hash": "0x513d00d4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23178,7 +23482,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "OB3_TRIGGER_Checkpoint_004"
           }
         ]
@@ -23189,7 +23493,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB3_TRIGGER_Checkpoint_004"
           }
         ]
@@ -23206,13 +23510,13 @@ const missionNodes = [
   {
     "id": "OB3_003_GenericFight_002",
     "name": "OB3_003_GenericFight_002",
-    "displayName": "Observatory (Alchemist Lair): Generic Fight 002",
+    "displayName": "Observatory (Alchemist Lair): Phase 2: Soldier Fight 2",
     "kind": "item",
     "hash": "0x5160c000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23244,7 +23548,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "OB3_TRIGGER_Checkpoint_005"
           }
         ]
@@ -23255,7 +23559,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB3_TRIGGER_Checkpoint_005"
           }
         ]
@@ -23272,13 +23576,13 @@ const missionNodes = [
   {
     "id": "OB3_FightMechanics",
     "name": "OB3_FightMechanics",
-    "displayName": "Observatory (Alchemist Lair): Fight Mechanics",
+    "displayName": "Observatory (Alchemist Lair): Phase 1: Corruption Attacks",
     "kind": "item",
     "hash": "0x5160c00a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23321,13 +23625,13 @@ const missionNodes = [
   {
     "id": "OB3_ResetStage",
     "name": "OB3_ResetStage",
-    "displayName": "Observatory (Alchemist Lair): Reset Stage",
+    "displayName": "Observatory (Alchemist Lair): Checkpoints and Arena Reset",
     "kind": "item",
     "hash": "0x58db0439",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23364,11 +23668,11 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "OB3_TRIGGER_Checkpoint_002"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB3_TRIGGER_Checkpoint_003"
           }
         ]
@@ -23385,13 +23689,13 @@ const missionNodes = [
   {
     "id": "OB3_FinalFightLDD",
     "name": "OB3_FinalFightLDD",
-    "displayName": "Observatory (Alchemist Lair): Final Fight Logic",
+    "displayName": "Observatory (Alchemist Lair): Phase 3: Dialogue",
     "kind": "item",
     "hash": "0x68baec01",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23433,13 +23737,13 @@ const missionNodes = [
   {
     "id": "OB3_FirstFightLDD",
     "name": "OB3_FirstFightLDD",
-    "displayName": "Observatory (Alchemist Lair): First Fight Logic",
+    "displayName": "Observatory (Alchemist Lair): Phase 1: Dialogue",
     "kind": "item",
     "hash": "0x691a803c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB3_LAIR"
     ],
@@ -23476,13 +23780,13 @@ const missionNodes = [
   {
     "id": "OB5_FightMechanics",
     "name": "OB5_FightMechanics",
-    "displayName": "Reservoir: Fight Mechanics",
+    "displayName": "Reservoir: Alchemist Fight: Corruption Attacks",
     "kind": "item",
     "hash": "0x25efcee1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23502,7 +23806,7 @@ const missionNodes = [
       {
         "source": "OB5_002_BossFight",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -23524,7 +23828,7 @@ const missionNodes = [
   {
     "id": "OB5_ObjectivePlatform",
     "name": "OB5_ObjectivePlatform",
-    "displayName": "Reservoir: Fertile Ground Platform",
+    "displayName": "Reservoir: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x263bc000",
     "type": "MissionItemList",
@@ -23571,13 +23875,13 @@ const missionNodes = [
   {
     "id": "OB5_001_BossIntroduction",
     "name": "OB5_001_BossIntroduction",
-    "displayName": "Reservoir: Boss Introduction",
+    "displayName": "Reservoir: Alchemist Intro",
     "kind": "item",
     "hash": "0x26c8807a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23592,7 +23896,7 @@ const missionNodes = [
       {
         "source": "OB5_SE_ArrivingInCirulationFirstTime",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -23614,13 +23918,13 @@ const missionNodes = [
   {
     "id": "OB5_002_BossFight",
     "name": "OB5_002_BossFight",
-    "displayName": "Reservoir: Boss Fight",
+    "displayName": "Reservoir: Alchemist Fight",
     "kind": "item",
     "hash": "0x26c8807b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23657,13 +23961,13 @@ const missionNodes = [
   {
     "id": "OB5_003_BossEnd",
     "name": "OB5_003_BossEnd",
-    "displayName": "Reservoir: Boss End",
+    "displayName": "Reservoir: Alchemist Fight Ends",
     "kind": "item",
     "hash": "0x26c88083",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23693,7 +23997,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -23707,13 +24015,13 @@ const missionNodes = [
   {
     "id": "OB5_SE_ArrivingInCirulationFirstTime",
     "name": "OB5_SE_ArrivingInCirulationFirstTime",
-    "displayName": "Reservoir: First Arrival in Circulation",
+    "displayName": "Reservoir: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x5231403e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23756,7 +24064,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23796,7 +24104,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -23812,13 +24124,13 @@ const missionNodes = [
   {
     "id": "OB5_BossTaunts",
     "name": "OB5_BossTaunts",
-    "displayName": "Reservoir: Boss Taunts",
+    "displayName": "Reservoir: Alchemist Fight Dialogue",
     "kind": "item",
     "hash": "0x6783a41b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5"
     ],
@@ -23860,7 +24172,7 @@ const missionNodes = [
   {
     "id": "OB6_ObjectivePlatform",
     "name": "OB6_ObjectivePlatform",
-    "displayName": "Cauldron: Fertile Ground Platform",
+    "displayName": "Cauldron: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x2c524894",
     "type": "MissionItemList",
@@ -23904,13 +24216,13 @@ const missionNodes = [
   {
     "id": "OB6_001_AlchemistIntroduction",
     "name": "OB6_001_AlchemistIntroduction",
-    "displayName": "Cauldron: Alchemist Introduction",
+    "displayName": "Cauldron: Alchemist Intro",
     "kind": "item",
     "hash": "0x3331c000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -23941,13 +24253,13 @@ const missionNodes = [
   {
     "id": "OB6_002_BossFight",
     "name": "OB6_002_BossFight",
-    "displayName": "Cauldron: Boss Fight",
+    "displayName": "Cauldron: Alchemist Fight Starts",
     "kind": "item",
     "hash": "0x3331c001",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB6"
     ],
@@ -23984,13 +24296,13 @@ const missionNodes = [
   {
     "id": "OB6_003_FightEnd",
     "name": "OB6_003_FightEnd",
-    "displayName": "Cauldron: Fight End",
+    "displayName": "Cauldron: Alchemist Fight Ends",
     "kind": "item",
     "hash": "0x3331c002",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24020,7 +24332,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -24034,13 +24350,13 @@ const missionNodes = [
   {
     "id": "OB6_GooRising",
     "name": "OB6_GooRising",
-    "displayName": "Cauldron: Goo Rising",
+    "displayName": "Cauldron: Corruption Rises",
     "kind": "item",
     "hash": "0x4db1d89a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB6"
     ],
@@ -24088,13 +24404,13 @@ const missionNodes = [
   {
     "id": "OB6_SCE_SE_RoofingTutorial",
     "name": "OB6_SCE_SE_RoofingTutorial",
-    "displayName": "Cauldron: Ceiling Run (Roofing) Tutorial",
+    "displayName": "Cauldron: Ceiling Run Hint (Holds No Scene)",
     "kind": "item",
     "hash": "0x506263be",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24109,7 +24425,7 @@ const missionNodes = [
       {
         "source": "OB6_SCE_SE_IfPlayerGoesWrongWay",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       },
       {
         "source": "OB6_002_BossFight",
@@ -24128,13 +24444,13 @@ const missionNodes = [
   {
     "id": "OB6_SCE_SE_IfPlayerGoesWrongWay",
     "name": "OB6_SCE_SE_IfPlayerGoesWrongWay",
-    "displayName": "Cauldron: If Player Goes Wrong Way",
+    "displayName": "Cauldron: Hint When Going the Wrong Way (Holds No Scene)",
     "kind": "item",
     "hash": "0x506263bf",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24168,13 +24484,13 @@ const missionNodes = [
   {
     "id": "OB6_SCE_004_Circulation_NotFirstTime",
     "name": "OB6_SCE_004_Circulation_NotFirstTime",
-    "displayName": "Cauldron: Circulation Not First Time",
+    "displayName": "Cauldron: Enter the Area (Return)",
     "kind": "item",
     "hash": "0x84bfbab6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24211,13 +24527,13 @@ const missionNodes = [
   {
     "id": "OB6_SCE_002_Circulation_FirstTime",
     "name": "OB6_SCE_002_Circulation_FirstTime",
-    "displayName": "Cauldron: Circulation First Time",
+    "displayName": "Cauldron: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x84bfbab5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24248,13 +24564,13 @@ const missionNodes = [
   {
     "id": "OB6_AlchemistDeathCheck",
     "name": "OB6_AlchemistDeathCheck",
-    "displayName": "Cauldron: Alchemist Death Check",
+    "displayName": "Cauldron: Check if the Alchemist Was Thrown off the Edge",
     "kind": "item",
     "hash": "0x5d2cda3f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24291,13 +24607,13 @@ const missionNodes = [
   {
     "id": "OB6_BossTaunts",
     "name": "OB6_BossTaunts",
-    "displayName": "Cauldron: Boss Taunts",
+    "displayName": "Cauldron: Alchemist Fight Dialogue",
     "kind": "item",
     "hash": "0x68b142f1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6"
     ],
@@ -24339,7 +24655,7 @@ const missionNodes = [
   {
     "id": "OB4_ObjectivePlatform",
     "name": "OB4_ObjectivePlatform",
-    "displayName": "Construction Yard: Fertile Ground Platform",
+    "displayName": "Construction Yard: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x40138a3b",
     "type": "MissionItemList",
@@ -24387,13 +24703,13 @@ const missionNodes = [
   {
     "id": "OB4_001_PuzzleIntroduction",
     "name": "OB4_001_PuzzleIntroduction",
-    "displayName": "Construction Yard: Puzzle Introduction",
+    "displayName": "Construction Yard: Alchemist Blocks the Fertile Ground (Puzzle Intro)",
     "kind": "item",
     "hash": "0x41b2404f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24423,7 +24739,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 3,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -24475,23 +24795,23 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB4_TRG_Checkpoint_009"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB4_TRG_Checkpoint_008"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB4_TRG_Checkpoint_007"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB4_TRG_Checkpoint_006"
           },
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB4_TRG_Checkpoint_005"
           }
         ]
@@ -24508,13 +24828,13 @@ const missionNodes = [
   {
     "id": "OB4_003_BossIntro",
     "name": "OB4_003_BossIntro",
-    "displayName": "Construction Yard: Boss Intro",
+    "displayName": "Construction Yard: Alchemist Fight Starts",
     "kind": "item",
     "hash": "0x41b24b4d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24551,13 +24871,13 @@ const missionNodes = [
   {
     "id": "OB4_004_BossEnd",
     "name": "OB4_004_BossEnd",
-    "displayName": "Construction Yard: Boss End",
+    "displayName": "Construction Yard: Alchemist Fight Ends",
     "kind": "item",
     "hash": "0x41b24b4e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB4"
     ],
@@ -24589,7 +24909,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "OB4_TRG_Checkpoint_010"
           }
         ]
@@ -24606,13 +24926,13 @@ const missionNodes = [
   {
     "id": "OB4_SCE_014_ElikaLeverSpeech",
     "name": "OB4_SCE_014_ElikaLeverSpeech",
-    "displayName": "Construction Yard: Elika Lever Speech",
+    "displayName": "Construction Yard: Elika's Line About the Lever",
     "kind": "item",
     "hash": "0x8a08269b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24649,13 +24969,13 @@ const missionNodes = [
   {
     "id": "OB4_SCE_SE_ArrivingInCirculation",
     "name": "OB4_SCE_SE_ArrivingInCirculation",
-    "displayName": "Construction Yard: Arrival in Circulation",
+    "displayName": "Construction Yard: Enter the Area",
     "kind": "item",
     "hash": "0x52af0000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24692,7 +25012,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24732,7 +25052,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -24740,11 +25064,11 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "OB4_LDM_FertileGround_Beam"
           },
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "OB4_LDM_FertileGround"
           }
         ]
@@ -24763,13 +25087,13 @@ const missionNodes = [
   {
     "id": "OB4_SCE_PivotingPlatformState",
     "name": "OB4_SCE_PivotingPlatformState",
-    "displayName": "Construction Yard: Pivoting Platform State",
+    "displayName": "Construction Yard: Turning Platform Position",
     "kind": "item",
     "hash": "0x3eb98e8f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24800,13 +25124,13 @@ const missionNodes = [
   {
     "id": "OB4_BossTaunts",
     "name": "OB4_BossTaunts",
-    "displayName": "Construction Yard: Boss Taunts",
+    "displayName": "Construction Yard: Alchemist Fight Dialogue",
     "kind": "item",
     "hash": "0x67838000",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24848,13 +25172,13 @@ const missionNodes = [
   {
     "id": "OB4_DeathCheck",
     "name": "OB4_DeathCheck",
-    "displayName": "Construction Yard: Death Check",
+    "displayName": "Construction Yard: Check if the Alchemist Was Thrown off the Edge",
     "kind": "item",
     "hash": "0x8baf8067",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4"
     ],
@@ -24891,13 +25215,13 @@ const missionNodes = [
   {
     "id": "OB6_FirstTimeInOB",
     "name": "OB6_FirstTimeInOB",
-    "displayName": "Cauldron: First Time In OB",
+    "displayName": "Cauldron: First Arrival in the Vale Through Here",
     "kind": "item",
     "hash": "0x9c8a579e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB_FirstTimeInOB"
     ],
@@ -24928,13 +25252,13 @@ const missionNodes = [
   {
     "id": "OB1_FirstTimeInOB",
     "name": "OB1_FirstTimeInOB",
-    "displayName": "Machinery Ground: First Time In OB",
+    "displayName": "Machinery Ground: First Arrival in the Vale Through Here",
     "kind": "item",
     "hash": "0x9c8a579f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB_FirstTimeInOB"
     ],
@@ -24965,13 +25289,13 @@ const missionNodes = [
   {
     "id": "OB5_FirstTimeInOB",
     "name": "OB5_FirstTimeInOB",
-    "displayName": "Reservoir: First Time In OB",
+    "displayName": "Reservoir: First Arrival in the Vale Through Here",
     "kind": "item",
     "hash": "0x9c8a57a0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB_FirstTimeInOB"
     ],
@@ -25002,13 +25326,13 @@ const missionNodes = [
   {
     "id": "OB1_ReturnInOB",
     "name": "OB1_ReturnInOB",
-    "displayName": "Machinery Ground: Return In OB",
+    "displayName": "Machinery Ground: Return to the Vale Through Here",
     "kind": "item",
     "hash": "0x9c8a57b1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB_ReturnInOB"
     ],
@@ -25039,13 +25363,13 @@ const missionNodes = [
   {
     "id": "OB5_ReturnInOB",
     "name": "OB5_ReturnInOB",
-    "displayName": "Reservoir: Return In OB",
+    "displayName": "Reservoir: Return to the Vale Through Here",
     "kind": "item",
     "hash": "0x9c8a57b2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB_ReturnInOB"
     ],
@@ -25076,13 +25400,13 @@ const missionNodes = [
   {
     "id": "RC1_IntroToBubble_001",
     "name": "RC1_IntroToBubble_001",
-    "displayName": "Windmills: Intro To Fertile Ground Level 001",
+    "displayName": "Windmills: Enter the Windmill",
     "kind": "item",
     "hash": "0x0f2e8004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25113,13 +25437,13 @@ const missionNodes = [
   {
     "id": "RC1_SCE_SE_XXX_Circulation_Puzzle_Return",
     "name": "RC1_SCE_SE_XXX_Circulation_Puzzle_Return",
-    "displayName": "Windmills: Circulation Puzzle Return",
+    "displayName": "Windmills: Enter the Area (Return, Puzzle Not Solved)",
     "kind": "item",
     "hash": "0x4d1e6760",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25156,13 +25480,13 @@ const missionNodes = [
   {
     "id": "RC1_AfterReboundFailed",
     "name": "RC1_AfterReboundFailed",
-    "displayName": "Windmills: After Breath of Ormazd (Red Plate) Failed",
+    "displayName": "Windmills: Dialogue After Failing at a Red Plate",
     "kind": "item",
     "hash": "0x5a6d347e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25199,13 +25523,13 @@ const missionNodes = [
   {
     "id": "RC1_Circulation_V1",
     "name": "RC1_Circulation_V1",
-    "displayName": "Windmills: Circulation v1",
+    "displayName": "Windmills: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x0f2e800b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25242,7 +25566,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25284,7 +25608,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_010"
           }
         ]
@@ -25293,7 +25617,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -25309,13 +25637,13 @@ const missionNodes = [
   {
     "id": "RC1_Puzzle1",
     "name": "RC1_Puzzle1",
-    "displayName": "Windmills: Puzzle 1",
+    "displayName": "Windmills: Puzzle 1 (Two Levers)",
     "kind": "item",
     "hash": "0x0f2e8014",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25417,13 +25745,13 @@ const missionNodes = [
   {
     "id": "RC1_SCE_SE_XXX_PUZ1ElikaHints_Return",
     "name": "RC1_SCE_SE_XXX_PUZ1ElikaHints_Return",
-    "displayName": "Windmills: Puzzle 1 Elika Hints Return",
+    "displayName": "Windmills: Puzzle 1: Elika's Hints (Return)",
     "kind": "item",
     "hash": "0x4d1e6780",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25465,13 +25793,13 @@ const missionNodes = [
   {
     "id": "RC1_Fight01Intro",
     "name": "RC1_Fight01Intro",
-    "displayName": "Windmills: Fight 01 Intro",
+    "displayName": "Windmills: Soldier Fight Starts",
     "kind": "item",
     "hash": "0x0f3446e1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25503,7 +25831,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_006"
           }
         ]
@@ -25520,13 +25848,13 @@ const missionNodes = [
   {
     "id": "RC1_EndFight01",
     "name": "RC1_EndFight01",
-    "displayName": "Windmills: End Fight 01",
+    "displayName": "Windmills: Soldier Fight Ends",
     "kind": "item",
     "hash": "0x0f3446ea",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25558,7 +25886,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_009"
           }
         ]
@@ -25575,7 +25903,7 @@ const missionNodes = [
   {
     "id": "RC1_ObjectivePlatform",
     "name": "RC1_ObjectivePlatform",
-    "displayName": "Windmills: Fertile Ground Platform",
+    "displayName": "Windmills: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x0f2e801c",
     "type": "MissionItemList",
@@ -25623,13 +25951,13 @@ const missionNodes = [
   {
     "id": "RC1_Circulation_V2",
     "name": "RC1_Circulation_V2",
-    "displayName": "Windmills: Circulation v2",
+    "displayName": "Windmills: Enter the Area (Return)",
     "kind": "item",
     "hash": "0x0f345b1d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25671,13 +25999,13 @@ const missionNodes = [
   {
     "id": "RC1_IntroPuzzle1",
     "name": "RC1_IntroPuzzle1",
-    "displayName": "Windmills: Intro Puzzle 1",
+    "displayName": "Windmills: Puzzle 1 Intro",
     "kind": "item",
     "hash": "0x0f344029",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25719,13 +26047,13 @@ const missionNodes = [
   {
     "id": "RC1_SCE_SE_CheckFirstRotation",
     "name": "RC1_SCE_SE_CheckFirstRotation",
-    "displayName": "Windmills: Check First Rotation",
+    "displayName": "Windmills: Puzzle 1: First Turn of the Gears",
     "kind": "item",
     "hash": "0x53a1402c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25762,13 +26090,13 @@ const missionNodes = [
   {
     "id": "RC1_IntroPuzzle2",
     "name": "RC1_IntroPuzzle2",
-    "displayName": "Windmills: Intro Puzzle 2",
+    "displayName": "Windmills: Puzzle 2 Intro",
     "kind": "item",
     "hash": "0x0f3446c3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25805,13 +26133,13 @@ const missionNodes = [
   {
     "id": "RC1_Puzzle2",
     "name": "RC1_Puzzle2",
-    "displayName": "Windmills: Puzzle 2",
+    "displayName": "Windmills: Puzzle 2 (Levers)",
     "kind": "item",
     "hash": "0x0f3446c4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25919,13 +26247,13 @@ const missionNodes = [
   {
     "id": "RC1_SE_ShutdownPuzzle1",
     "name": "RC1_SE_ShutdownPuzzle1",
-    "displayName": "Windmills: Shutdown Puzzle 1",
+    "displayName": "Windmills: Puzzle 1 Switched Off After Solving",
     "kind": "item",
     "hash": "0x11bf1812",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -25949,7 +26277,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -25957,7 +26289,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_002"
           }
         ]
@@ -25966,7 +26298,12 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "signal",
+            "target": "RC1_SCE_SE_XXX_WindMillGears_001"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -25980,13 +26317,13 @@ const missionNodes = [
   {
     "id": "RC1_SE_ShutDownPuzzle2",
     "name": "RC1_SE_ShutDownPuzzle2",
-    "displayName": "Windmills: Shut Down Puzzle 2",
+    "displayName": "Windmills: Puzzle 2 Switched Off After Solving",
     "kind": "item",
     "hash": "0x11bf1986",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_Windmill"
     ],
@@ -26010,7 +26347,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       },
       {
         "kind": "SendEvent",
@@ -26018,7 +26359,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_003"
           }
         ]
@@ -26029,7 +26370,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_002"
           }
         ]
@@ -26040,7 +26381,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_004"
           }
         ]
@@ -26051,7 +26392,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC1_TRG_Checkpoint_005"
           }
         ]
@@ -26068,13 +26409,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_Fight01Intro",
     "name": "RC2_SE_Fight01Intro",
-    "displayName": "Martyr's Tower: Fight 01 Intro",
+    "displayName": "Martyr's Tower: Fight Starts",
     "kind": "item",
     "hash": "0x19461cf6",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26106,7 +26447,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC2_SCE_TRG_UponLandingAfterTrap"
           }
         ]
@@ -26123,13 +26464,13 @@ const missionNodes = [
   {
     "id": "RC2_CIN_EndOfFight01",
     "name": "RC2_CIN_EndOfFight01",
-    "displayName": "Martyr's Tower: Cutscene: End Of Fight 01",
+    "displayName": "Martyr's Tower: Fight Ends",
     "kind": "item",
     "hash": "0x19680b59",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26161,7 +26502,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC2_TRG_Checkpoint_012"
           }
         ]
@@ -26192,7 +26533,7 @@ const missionNodes = [
   {
     "id": "RC2_ObjectivePlatform",
     "name": "RC2_ObjectivePlatform",
-    "displayName": "Martyr's Tower: Fertile Ground Platform",
+    "displayName": "Martyr's Tower: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x198e90c5",
     "type": "MissionItemList",
@@ -26240,13 +26581,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_PuzzleHBeamsRotation",
     "name": "RC2_SE_PuzzleHBeamsRotation",
-    "displayName": "Martyr's Tower: Puzzle Horizontal Beams Rotation",
+    "displayName": "Martyr's Tower: Turning Beams",
     "kind": "item",
     "hash": "0x37356781",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26283,13 +26624,13 @@ const missionNodes = [
   {
     "id": "R2_Circulation_V1",
     "name": "R2_Circulation_V1",
-    "displayName": "Martyr's Tower: Circulation v1",
+    "displayName": "Martyr's Tower: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x198e91f4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26320,13 +26661,13 @@ const missionNodes = [
   {
     "id": "R2_Circulation_V2",
     "name": "R2_Circulation_V2",
-    "displayName": "Martyr's Tower: Circulation v2",
+    "displayName": "Martyr's Tower: Enter the Area (Return)",
     "kind": "item",
     "hash": "0x198e91f5",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26369,7 +26710,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26409,16 +26750,9 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
-      },
-      {
-        "kind": "SendEvent",
-        "timing": 1,
-        "revert": true,
         "effects": [
           {
-            "op": "activate",
-            "target": "RC2_LAM_ArenaBlockedDoor_01"
+            "op": "autosave"
           }
         ]
       },
@@ -26429,6 +26763,17 @@ const missionNodes = [
         "effects": [
           {
             "op": "deactivate",
+            "target": "RC2_LAM_ArenaBlockedDoor_01"
+          }
+        ]
+      },
+      {
+        "kind": "SendEvent",
+        "timing": 1,
+        "revert": true,
+        "effects": [
+          {
+            "op": "activate",
             "target": "RC2_TRG_Checkpoint_015"
           }
         ]
@@ -26439,7 +26784,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "RC2_NAVMESH_GENERATOR_001"
           }
         ]
@@ -26450,7 +26795,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "activate",
+            "op": "deactivate",
             "target": "RC2_EnvArea_Portal"
           }
         ]
@@ -26469,13 +26814,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_CloseBlockedArenaDoorCOL",
     "name": "RC2_SE_CloseBlockedArenaDoorCOL",
-    "displayName": "Martyr's Tower: Close Blocked Arena Door Collision",
+    "displayName": "Martyr's Tower: Arena Door Closed",
     "kind": "item",
     "hash": "0x380782a4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26506,13 +26851,13 @@ const missionNodes = [
   {
     "id": "RC2_CIN_FertileGroundDenied",
     "name": "RC2_CIN_FertileGroundDenied",
-    "displayName": "Martyr's Tower: Cutscene: Fertile Ground Denied",
+    "displayName": "Martyr's Tower: Fertile Ground Blocked by the Hunter (Cutscene)",
     "kind": "item",
     "hash": "0x345ea350",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26536,7 +26881,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -26550,13 +26899,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_GameplayWithHunterScreams",
     "name": "RC2_SE_GameplayWithHunterScreams",
-    "displayName": "Martyr's Tower: Gameplay With Hunter Screams",
+    "displayName": "Martyr's Tower: Hunter Heard in the Tower",
     "kind": "item",
     "hash": "0x8c398081",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26598,13 +26947,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_GripFallSequence",
     "name": "RC2_SE_GripFallSequence",
-    "displayName": "Martyr's Tower: Grip Fall Sequence",
+    "displayName": "Martyr's Tower: Dialogue: Grip Fall Down the Tower",
     "kind": "item",
     "hash": "0x34690038",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26641,13 +26990,13 @@ const missionNodes = [
   {
     "id": "RC2_CIN_SpawnHunter",
     "name": "RC2_CIN_SpawnHunter",
-    "displayName": "Martyr's Tower: Cutscene: Spawn Hunter",
+    "displayName": "Martyr's Tower: Hunter Appears (Cutscene)",
     "kind": "item",
     "hash": "0x5fa29fd1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26678,13 +27027,13 @@ const missionNodes = [
   {
     "id": "RC2_SCE_SE_EnteringRotatingBeamRoom_OA_020",
     "name": "RC2_SCE_SE_EnteringRotatingBeamRoom_OA_020",
-    "displayName": "Martyr's Tower: Entering Rotating Beam Room",
+    "displayName": "Martyr's Tower: Enter the Turning Beam Room",
     "kind": "item",
     "hash": "0x521bc05a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26726,13 +27075,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_UpongLandingAfterTrap",
     "name": "RC2_SE_UpongLandingAfterTrap",
-    "displayName": "Martyr's Tower: Upong Landing After Trap",
+    "displayName": "Martyr's Tower: Dialogue After Landing Past the Trap",
     "kind": "item",
     "hash": "0x8fc8818f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26769,13 +27118,13 @@ const missionNodes = [
   {
     "id": "RC2_SCE_ArrivingOnTop",
     "name": "RC2_SCE_ArrivingOnTop",
-    "displayName": "Martyr's Tower: Arriving On Top",
+    "displayName": "Martyr's Tower: Arrive at the Top",
     "kind": "item",
     "hash": "0x927e0fa3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26812,13 +27161,13 @@ const missionNodes = [
   {
     "id": "RC2_BossFight_LDD",
     "name": "RC2_BossFight_LDD",
-    "displayName": "Martyr's Tower: Boss Fight Logic",
+    "displayName": "Martyr's Tower: Hunter Fight Dialogue",
     "kind": "item",
     "hash": "0xd4078ef1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_Guardtower"
     ],
@@ -26855,13 +27204,13 @@ const missionNodes = [
   {
     "id": "RC3_CamShake",
     "name": "RC3_CamShake",
-    "displayName": "Hunter's Lair: Cam Shake",
+    "displayName": "Hunter's Lair: Camera Shake While the Lair Falls Apart",
     "kind": "item",
     "hash": "0x2e93a015",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -26898,13 +27247,13 @@ const missionNodes = [
   {
     "id": "RC3_SCE_SE_012_EnteringTheLair",
     "name": "RC3_SCE_SE_012_EnteringTheLair",
-    "displayName": "Hunter's Lair: Entering The Lair",
+    "displayName": "Hunter's Lair: Phase 1: Enter the Lair (Fight Starts)",
     "kind": "item",
     "hash": "0x4c5240a3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -26935,13 +27284,13 @@ const missionNodes = [
   {
     "id": "RC3_FirstTeleport",
     "name": "RC3_FirstTeleport",
-    "displayName": "Hunter's Lair: First Teleport",
+    "displayName": "Hunter's Lair: Phase 1: Hunter Leaves at 66% Health",
     "kind": "item",
     "hash": "0x2e939c37",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -26978,13 +27327,13 @@ const missionNodes = [
   {
     "id": "RC13_ActivationHoleRocks",
     "name": "RC13_ActivationHoleRocks",
-    "displayName": "Windmills <-> Hunter's Lair: Hole Rocks Activation",
+    "displayName": "Windmills <-> Hunter's Lair: Rocks at the Exit (Completes the Lair)",
     "kind": "item",
     "hash": "0x6eef583f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -27021,13 +27370,13 @@ const missionNodes = [
   {
     "id": "RC3_FinalFight",
     "name": "RC3_FinalFight",
-    "displayName": "Hunter's Lair: Final Fight",
+    "displayName": "Hunter's Lair: Phase 3: Final Fight Starts",
     "kind": "item",
     "hash": "0x2e93a00e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -27064,13 +27413,13 @@ const missionNodes = [
   {
     "id": "RC3_SecondTeleport",
     "name": "RC3_SecondTeleport",
-    "displayName": "Hunter's Lair: Second Teleport",
+    "displayName": "Hunter's Lair: Phase 2: Hunter Leaves at 33% Health",
     "kind": "item",
     "hash": "0x2e939e59",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -27107,13 +27456,13 @@ const missionNodes = [
   {
     "id": "RC3_DeathFinalSequence",
     "name": "RC3_DeathFinalSequence",
-    "displayName": "Hunter's Lair: Death Final Sequence",
+    "displayName": "Hunter's Lair: Phase 3: Hunter Beaten",
     "kind": "item",
     "hash": "0x2e93a014",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC3_LAIR"
     ],
@@ -27143,7 +27492,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -27157,13 +27510,13 @@ const missionNodes = [
   {
     "id": "RC6_SE_FirstTimeInCirculation",
     "name": "RC6_SE_FirstTimeInCirculation",
-    "displayName": "King's Gate: First Arrival in Circulation",
+    "displayName": "King's Gate: First Arrival in the Citadel Through Here",
     "kind": "item",
     "hash": "0x5251cc37",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC_SE_FirstTimeInCirculation"
     ],
@@ -27194,13 +27547,13 @@ const missionNodes = [
   {
     "id": "RC2_SE_FirstTimeInCirculation",
     "name": "RC2_SE_FirstTimeInCirculation",
-    "displayName": "Martyr's Tower: First Arrival in Circulation",
+    "displayName": "Martyr's Tower: First Arrival in the Citadel Through Here",
     "kind": "item",
     "hash": "0x5251cc38",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC_SE_FirstTimeInCirculation"
     ],
@@ -27231,13 +27584,13 @@ const missionNodes = [
   {
     "id": "RC5_Circulation_V1",
     "name": "RC5_Circulation_V1",
-    "displayName": "Sun Temple: Circulation v1",
+    "displayName": "Sun Temple: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0xcd30400d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27274,13 +27627,13 @@ const missionNodes = [
   {
     "id": "RC5_Circulation_V2",
     "name": "RC5_Circulation_V2",
-    "displayName": "Sun Temple: Circulation v2",
+    "displayName": "Sun Temple: Enter the Area (Return)",
     "kind": "item",
     "hash": "0xcd58063a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27322,13 +27675,13 @@ const missionNodes = [
   {
     "id": "RC5_SE_EndOfFight02_V1",
     "name": "RC5_SE_EndOfFight02_V1",
-    "displayName": "Sun Temple: End Of Fight 02 v1",
+    "displayName": "Sun Temple: Hunter Fight 2 Ends",
     "kind": "item",
     "hash": "0xcc477806",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27360,7 +27713,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC5_TRG_Checkpoint_006"
           }
         ]
@@ -27377,13 +27730,13 @@ const missionNodes = [
   {
     "id": "RC5_CIN_EndFight01_001",
     "name": "RC5_CIN_EndFight01_001",
-    "displayName": "Sun Temple: Cutscene: End Fight 01 001",
+    "displayName": "Sun Temple: Hunter Fight 1 Ends at 50% Health (Cutscene)",
     "kind": "item",
     "hash": "0xc5ebc5c8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27413,7 +27766,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -27427,13 +27784,13 @@ const missionNodes = [
   {
     "id": "RC5_SE_Fight02Intro",
     "name": "RC5_SE_Fight02Intro",
-    "displayName": "Sun Temple: Fight 02 Intro",
+    "displayName": "Sun Temple: Hunter Fight 2 Starts",
     "kind": "item",
     "hash": "0xc9328a88",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27470,13 +27827,13 @@ const missionNodes = [
   {
     "id": "RC5_CIN_TrapsRelease",
     "name": "RC5_CIN_TrapsRelease",
-    "displayName": "Sun Temple: Cutscene: Traps Release",
+    "displayName": "Sun Temple: Hunter Releases the Traps (Cutscene)",
     "kind": "item",
     "hash": "0xcf978c50",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27506,7 +27863,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -27520,13 +27881,13 @@ const missionNodes = [
   {
     "id": "RC5_SE_TremorReleases",
     "name": "RC5_SE_TremorReleases",
-    "displayName": "Sun Temple: Tremor Releases",
+    "displayName": "Sun Temple: Corruption Traps Released",
     "kind": "item",
     "hash": "0xcf978c51",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27563,7 +27924,7 @@ const missionNodes = [
         "revert": true,
         "effects": [
           {
-            "op": "deactivate",
+            "op": "activate",
             "target": "RC5_TRG_Checkpoint_003"
           }
         ]
@@ -27581,7 +27942,7 @@ const missionNodes = [
   {
     "id": "RC5_SE_ObjectivePlatform",
     "name": "RC5_SE_ObjectivePlatform",
-    "displayName": "Sun Temple: Fertile Ground Platform",
+    "displayName": "Sun Temple: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0xd04e175f",
     "type": "MissionItemList",
@@ -27626,13 +27987,13 @@ const missionNodes = [
   {
     "id": "RC5_CIN_Fight01Intro",
     "name": "RC5_CIN_Fight01Intro",
-    "displayName": "Sun Temple: Cutscene: Fight 01 Intro",
+    "displayName": "Sun Temple: Hunter Fight 1 Starts (At the Fertile Ground, Cutscene)",
     "kind": "item",
     "hash": "0xc5ebc003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27663,13 +28024,13 @@ const missionNodes = [
   {
     "id": "RC5_SE_HunterDeathCheck",
     "name": "RC5_SE_HunterDeathCheck",
-    "displayName": "Sun Temple: Hunter Death Check",
+    "displayName": "Sun Temple: Check if the Hunter Was Thrown off the Edge",
     "kind": "item",
     "hash": "0x41205f8d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27712,7 +28073,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27752,7 +28113,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -27768,13 +28133,13 @@ const missionNodes = [
   {
     "id": "RC5_SE_DiedByTrapsComments",
     "name": "RC5_SE_DiedByTrapsComments",
-    "displayName": "Sun Temple: Died By Traps Comments",
+    "displayName": "Sun Temple: Dialogue After Dying to the Traps",
     "kind": "item",
     "hash": "0xa9594002",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27811,13 +28176,13 @@ const missionNodes = [
   {
     "id": "RC5_CIN_HunterMovesAway",
     "name": "RC5_CIN_HunterMovesAway",
-    "displayName": "Sun Temple: Cutscene: Hunter Moves Away",
+    "displayName": "Sun Temple: Hunter Moves Away (Cutscene)",
     "kind": "item",
     "hash": "0xe6e7e8af",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_Petra"
     ],
@@ -27854,13 +28219,13 @@ const missionNodes = [
   {
     "id": "RC6_ReturnInCirculation",
     "name": "RC6_ReturnInCirculation",
-    "displayName": "King's Gate: Return to Circulation",
+    "displayName": "King's Gate: Enter the Area (Return)",
     "kind": "item",
     "hash": "0xa7d16342",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC6_CityGate"
     ],
@@ -27897,13 +28262,13 @@ const missionNodes = [
   {
     "id": "RC6_002_ArrivingInCirculation",
     "name": "RC6_002_ArrivingInCirculation",
-    "displayName": "King's Gate: Arrival in Circulation",
+    "displayName": "King's Gate: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x9aa48c5d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC6_CityGate"
     ],
@@ -27934,13 +28299,13 @@ const missionNodes = [
   {
     "id": "RC6_SE_HunterEscapes",
     "name": "RC6_SE_HunterEscapes",
-    "displayName": "King's Gate: Hunter Escapes",
+    "displayName": "King's Gate: Hunter Fight Ends",
     "kind": "item",
     "hash": "0x534edddf",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC6_CityGate"
     ],
@@ -27970,7 +28335,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -27984,13 +28353,13 @@ const missionNodes = [
   {
     "id": "RC6_004_Fight",
     "name": "RC6_004_Fight",
-    "displayName": "King's Gate: Fight",
+    "displayName": "King's Gate: Hunter Fight Starts",
     "kind": "item",
     "hash": "0x26444004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC6_CityGate"
     ],
@@ -28021,7 +28390,7 @@ const missionNodes = [
   {
     "id": "RC6_ObjectivePlatform",
     "name": "RC6_ObjectivePlatform",
-    "displayName": "King's Gate: Fertile Ground Platform",
+    "displayName": "King's Gate: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x2c8d2aca",
     "type": "MissionItemList",
@@ -28060,13 +28429,13 @@ const missionNodes = [
   {
     "id": "RC6_SE_BOSS_FIGHT_LDD",
     "name": "RC6_SE_BOSS_FIGHT_LDD",
-    "displayName": "King's Gate: BOSS FIGHT Logic",
+    "displayName": "King's Gate: Hunter Fight Dialogue",
     "kind": "item",
     "hash": "0x5ed6224e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC6_CityGate"
     ],
@@ -28108,7 +28477,7 @@ const missionNodes = [
   {
     "id": "RC4_SE_Objective Platform",
     "name": "RC4_SE_Objective Platform",
-    "displayName": "Marshalling Ground: Fertile Ground Platform",
+    "displayName": "Marshalling Ground: Fertile Ground Platform Scenes",
     "kind": "item",
     "hash": "0x2d6cc2e6",
     "type": "MissionItemList",
@@ -28154,13 +28523,13 @@ const missionNodes = [
   {
     "id": "RC4_SE_Fight",
     "name": "RC4_SE_Fight",
-    "displayName": "Marshalling Ground: Fight",
+    "displayName": "Marshalling Ground: Hunter Fight (Traps)",
     "kind": "item",
     "hash": "0x2d6cc2e7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28202,13 +28571,13 @@ const missionNodes = [
   {
     "id": "RC4_SCE_ODD_013_Manager",
     "name": "RC4_SCE_ODD_013_Manager",
-    "displayName": "Marshalling Ground: Dialogue: Manager",
+    "displayName": "Marshalling Ground: Dialogue Manager",
     "kind": "item",
     "hash": "0x596a80b3",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28245,13 +28614,13 @@ const missionNodes = [
   {
     "id": "RC4_SCE_CIN_FightIntro",
     "name": "RC4_SCE_CIN_FightIntro",
-    "displayName": "Marshalling Ground: Cutscene: Fight Intro",
+    "displayName": "Marshalling Ground: Hunter Fight Starts (Cutscene)",
     "kind": "item",
     "hash": "0x5859824b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28288,13 +28657,13 @@ const missionNodes = [
   {
     "id": "RC4_SCE_CIN_004",
     "name": "RC4_SCE_CIN_004",
-    "displayName": "Marshalling Ground: Cutscene: 004",
+    "displayName": "Marshalling Ground: Hunter Fight Ends (Cutscene)",
     "kind": "item",
     "hash": "0x5859824e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28324,7 +28693,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -28344,7 +28717,7 @@ const missionNodes = [
     "type": "MissionItemFertileGround",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28384,7 +28757,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -28400,13 +28777,13 @@ const missionNodes = [
   {
     "id": "RC4_SCE_SE_FlyTalk_OA_014_Part2",
     "name": "RC4_SCE_SE_FlyTalk_OA_014_Part2",
-    "displayName": "Marshalling Ground: Wings of Ormazd Dialogue (Part 2)",
+    "displayName": "Marshalling Ground: Dialogue: Yellow Plate Flight (Part 2)",
     "kind": "item",
     "hash": "0x58e55dc7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28443,13 +28820,13 @@ const missionNodes = [
   {
     "id": "RC4_HunterDeathCheck",
     "name": "RC4_HunterDeathCheck",
-    "displayName": "Marshalling Ground: Hunter Death Check",
+    "displayName": "Marshalling Ground: Check if the Hunter Was Thrown off the Edge",
     "kind": "item",
     "hash": "0x3b47e779",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28486,13 +28863,13 @@ const missionNodes = [
   {
     "id": "RC4_SCE_SE_FlyTalk_OA_014_Part1",
     "name": "RC4_SCE_SE_FlyTalk_OA_014_Part1",
-    "displayName": "Marshalling Ground: Wings of Ormazd Dialogue (Part 1)",
+    "displayName": "Marshalling Ground: Dialogue: Yellow Plate Flight (Part 1)",
     "kind": "item",
     "hash": "0x7b120ec2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_Terrace"
     ],
@@ -28523,13 +28900,13 @@ const missionNodes = [
   {
     "id": "HC1_ObjPlatform_FirstTime_PlateInactive",
     "name": "HC1_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Spire of Dreams: Platform (First Time, Plate Inactive)",
+    "displayName": "Spire of Dreams: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x2dae98bd",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1_ObjectivePlatform"
     ],
@@ -28549,7 +28926,7 @@ const missionNodes = [
       {
         "source": "HC1_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -28571,13 +28948,13 @@ const missionNodes = [
   {
     "id": "HC1_ObjPlatform_FirstTime_PlateActive",
     "name": "HC1_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Spire of Dreams: Platform (First Time, Plate Active)",
+    "displayName": "Spire of Dreams: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x2dae98be",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1_ObjectivePlatform"
     ],
@@ -28614,13 +28991,13 @@ const missionNodes = [
   {
     "id": "HC1_ObjPlatform_Return_PlateInactive",
     "name": "HC1_ObjPlatform_Return_PlateInactive",
-    "displayName": "Spire of Dreams: Platform (Return, Plate Inactive)",
+    "displayName": "Spire of Dreams: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x2dae98bf",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1_ObjectivePlatform"
     ],
@@ -28662,13 +29039,13 @@ const missionNodes = [
   {
     "id": "HC1_ObjPlatform_Return_PlateActive",
     "name": "HC1_ObjPlatform_Return_PlateActive",
-    "displayName": "Spire of Dreams: Platform (Return, Plate Active)",
+    "displayName": "Spire of Dreams: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x2dae98c0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1_ObjectivePlatform"
     ],
@@ -28705,13 +29082,13 @@ const missionNodes = [
   {
     "id": "HC1_OBJ_Platform_PowerCheck",
     "name": "HC1_OBJ_Platform_PowerCheck",
-    "displayName": "Spire of Dreams: Fertile Ground Platform Power Check",
+    "displayName": "Spire of Dreams: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x57e08e26",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC1_ObjectivePlatform"
     ],
@@ -28742,13 +29119,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_FirstTime_PlateInactive",
     "name": "HC2_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Royal Gardens: Platform (First Time, Plate Inactive)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x3386c033",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2_ObjectivePlatform"
     ],
@@ -28768,7 +29145,7 @@ const missionNodes = [
       {
         "source": "HC2_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -28790,13 +29167,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_FirstTime_PlateActive",
     "name": "HC2_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Royal Gardens: Platform (First Time, Plate Active)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x3386c03b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2_ObjectivePlatform"
     ],
@@ -28833,13 +29210,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_Return_PlateInactive",
     "name": "HC2_ObjPlatform_Return_PlateInactive",
-    "displayName": "Royal Gardens: Platform (Return, Plate Inactive)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x3386c03c",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2_ObjectivePlatform"
     ],
@@ -28881,13 +29258,13 @@ const missionNodes = [
   {
     "id": "HC2_ObjPlatform_Return_PlateActive",
     "name": "HC2_ObjPlatform_Return_PlateActive",
-    "displayName": "Royal Gardens: Platform (Return, Plate Active)",
+    "displayName": "Royal Gardens: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x3386c041",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2_ObjectivePlatform"
     ],
@@ -28924,13 +29301,13 @@ const missionNodes = [
   {
     "id": "HC2_OBJ_Platform_PowerCheck",
     "name": "HC2_OBJ_Platform_PowerCheck",
-    "displayName": "Royal Gardens: Fertile Ground Platform Power Check",
+    "displayName": "Royal Gardens: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x57e0a68f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC2_ObjectivePlatform"
     ],
@@ -28961,13 +29338,13 @@ const missionNodes = [
   {
     "id": "HC6_ObjectivePlatform_FirstTime_NotFirstHealing",
     "name": "HC6_ObjectivePlatform_FirstTime_NotFirstHealing",
-    "displayName": "Cavern: Fertile Ground Platform First Time Not First Healing",
+    "displayName": "Cavern: Arrive at Fertile Ground Platform (First Time, Another Area Healed Before)",
     "kind": "item",
     "hash": "0x91be7d31",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6_SCE_ObjectivePlatform"
     ],
@@ -28998,13 +29375,13 @@ const missionNodes = [
   {
     "id": "HC6_ObjectivePlatform_OnReturn",
     "name": "HC6_ObjectivePlatform_OnReturn",
-    "displayName": "Cavern: Fertile Ground Platform On Return",
+    "displayName": "Cavern: Arrive at Fertile Ground Platform (Return)",
     "kind": "item",
     "hash": "0x3c9736fd",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC6_SCE_ObjectivePlatform"
     ],
@@ -29035,13 +29412,13 @@ const missionNodes = [
   {
     "id": "HC5_ObjPlatform_FirstTime_PlateInactive",
     "name": "HC5_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Royal Spire: Platform (First Time, Plate Inactive)",
+    "displayName": "Royal Spire: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x46d94098",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5_ObjectivePlatform"
     ],
@@ -29061,7 +29438,7 @@ const missionNodes = [
       {
         "source": "HC5_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -29083,13 +29460,13 @@ const missionNodes = [
   {
     "id": "HC5_ObjPlatform_FirstTime_PlateActive",
     "name": "HC5_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Royal Spire: Platform (First Time, Plate Active)",
+    "displayName": "Royal Spire: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x46d94099",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5_ObjectivePlatform"
     ],
@@ -29126,13 +29503,13 @@ const missionNodes = [
   {
     "id": "HC5_ObjPlatform_Return_PlateInactive",
     "name": "HC5_ObjPlatform_Return_PlateInactive",
-    "displayName": "Royal Spire: Platform (Return, Plate Inactive)",
+    "displayName": "Royal Spire: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x46d9409a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5_ObjectivePlatform"
     ],
@@ -29174,13 +29551,13 @@ const missionNodes = [
   {
     "id": "HC5_ObjPlatform_Return_PlateActive",
     "name": "HC5_ObjPlatform_Return_PlateActive",
-    "displayName": "Royal Spire: Platform (Return, Plate Active)",
+    "displayName": "Royal Spire: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x46d9409b",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5_ObjectivePlatform"
     ],
@@ -29217,13 +29594,13 @@ const missionNodes = [
   {
     "id": "HC5_OBJ_Platform_PowerCheck",
     "name": "HC5_OBJ_Platform_PowerCheck",
-    "displayName": "Royal Spire: Fertile Ground Platform Power Check",
+    "displayName": "Royal Spire: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x58064c05",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC5_ObjectivePlatform"
     ],
@@ -29254,13 +29631,13 @@ const missionNodes = [
   {
     "id": "HC4_ObjPlatform_FirstTime_PlateInactive",
     "name": "HC4_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Coronation Hall: Platform (First Time, Plate Inactive)",
+    "displayName": "Coronation Hall: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x493ec111",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_Objective_Platform"
     ],
@@ -29280,7 +29657,7 @@ const missionNodes = [
       {
         "source": "HC4_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -29302,13 +29679,13 @@ const missionNodes = [
   {
     "id": "HC4_ObjPlatform_Return_PlateInactive",
     "name": "HC4_ObjPlatform_Return_PlateInactive",
-    "displayName": "Coronation Hall: Platform (Return, Plate Inactive)",
+    "displayName": "Coronation Hall: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x493ec112",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_Objective_Platform"
     ],
@@ -29350,13 +29727,13 @@ const missionNodes = [
   {
     "id": "HC4_ObjPlatform_FirstTime_PlateActive",
     "name": "HC4_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Coronation Hall: Platform (First Time, Plate Active)",
+    "displayName": "Coronation Hall: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x493ec113",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_Objective_Platform"
     ],
@@ -29393,13 +29770,13 @@ const missionNodes = [
   {
     "id": "HC4_ObjPlatform_Return_PlateActive",
     "name": "HC4_ObjPlatform_Return_PlateActive",
-    "displayName": "Coronation Hall: Platform (Return, Plate Active)",
+    "displayName": "Coronation Hall: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x493ec114",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_Objective_Platform"
     ],
@@ -29436,13 +29813,13 @@ const missionNodes = [
   {
     "id": "HC4_OBJ_Platform_PowerCheck",
     "name": "HC4_OBJ_Platform_PowerCheck",
-    "displayName": "Coronation Hall: Fertile Ground Platform Power Check",
+    "displayName": "Coronation Hall: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x57e0bd40",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "HC4_Objective_Platform"
     ],
@@ -29473,13 +29850,13 @@ const missionNodes = [
   {
     "id": "LR1_SCE_SE_Objectiveplatform_V1",
     "name": "LR1_SCE_SE_Objectiveplatform_V1",
-    "displayName": "Tower of Ormazd: Fertile Ground Platform v1",
+    "displayName": "Tower of Ormazd: Arrive at Fertile Ground Platform (Power Not Owned)",
     "kind": "item",
     "hash": "0x06c5a283",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_ObjectivePlatform"
     ],
@@ -29516,13 +29893,13 @@ const missionNodes = [
   {
     "id": "LR1_Pr_Power_Monitor",
     "name": "LR1_Pr_Power_Monitor",
-    "displayName": "Tower of Ormazd: Prince Power Monitor",
+    "displayName": "Tower of Ormazd: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x5a300174",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_ObjectivePlatform"
     ],
@@ -29553,13 +29930,13 @@ const missionNodes = [
   {
     "id": "LR1_SCE_SE_Objectiveplatform_V3",
     "name": "LR1_SCE_SE_Objectiveplatform_V3",
-    "displayName": "Tower of Ormazd: Fertile Ground Platform v3",
+    "displayName": "Tower of Ormazd: Arrive at Fertile Ground Platform (Power Owned)",
     "kind": "item",
     "hash": "0x06c5a285",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_ObjectivePlatform"
     ],
@@ -29596,13 +29973,13 @@ const missionNodes = [
   {
     "id": "LR1_SE_013_FightHints",
     "name": "LR1_SE_013_FightHints",
-    "displayName": "Tower of Ormazd: Fight Hints",
+    "displayName": "Tower of Ormazd: Elika's Hints During the Fight",
     "kind": "item",
     "hash": "0x5c3a13e4",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_WarriorFight_Sequence"
     ],
@@ -29633,13 +30010,13 @@ const missionNodes = [
   {
     "id": "LR1_SE_WarriorFight",
     "name": "LR1_SE_WarriorFight",
-    "displayName": "Tower of Ormazd: Warrior Fight",
+    "displayName": "Tower of Ormazd: Warrior Fight (Pillars)",
     "kind": "item",
     "hash": "0x52884f11",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_WarriorFight_Sequence"
     ],
@@ -29673,7 +30050,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -29689,13 +30070,13 @@ const missionNodes = [
   {
     "id": "LR1_CIN_006_1stPillar_FacialAnim",
     "name": "LR1_CIN_006_1stPillar_FacialAnim",
-    "displayName": "Tower of Ormazd: Cutscene: 1st Pillar Facial Anim",
+    "displayName": "Tower of Ormazd: First Pillar Falls (Cutscene)",
     "kind": "item",
     "hash": "0x52884f12",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_WarriorFight_Sequence"
     ],
@@ -29726,13 +30107,13 @@ const missionNodes = [
   {
     "id": "LR1_CIN_007_2ndPillar_FacialAnim",
     "name": "LR1_CIN_007_2ndPillar_FacialAnim",
-    "displayName": "Tower of Ormazd: Cutscene: 2nd Pillar Facial Anim",
+    "displayName": "Tower of Ormazd: Second Pillar Falls (Cutscene)",
     "kind": "item",
     "hash": "0x52884f13",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_WarriorFight_Sequence"
     ],
@@ -29769,13 +30150,13 @@ const missionNodes = [
   {
     "id": "LR1_SCE_LDD",
     "name": "LR1_SCE_LDD",
-    "displayName": "Tower of Ormazd: Logic",
+    "displayName": "Tower of Ormazd: Warrior Fight Dialogue",
     "kind": "item",
     "hash": "0x6891d68f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR1_WarriorFight_Sequence"
     ],
@@ -29812,13 +30193,13 @@ const missionNodes = [
   {
     "id": "LR6_CIN_002_ObjPlat_1stTimeABubbleHealed",
     "name": "LR6_CIN_002_ObjPlat_1stTimeABubbleHealed",
-    "displayName": "City Gate: Cutscene: Platform 1st Time A Fertile Ground Level Healed",
+    "displayName": "City Gate: Arrive at Fertile Ground Platform (First Time, Another Area Healed Before)",
     "kind": "item",
     "hash": "0x59ca4011",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR6_ObjectivePlatform"
     ],
@@ -29849,13 +30230,13 @@ const missionNodes = [
   {
     "id": "LR4_ObjPlatform_FirstTime_PlateInactive",
     "name": "LR4_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Queen's Tower: Platform (First Time, Plate Inactive)",
+    "displayName": "Queen's Tower: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x3c378086",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4_ObjectivePlatform"
     ],
@@ -29892,13 +30273,13 @@ const missionNodes = [
   {
     "id": "LR4_ObjPlatform_FirstTime_PlateActive",
     "name": "LR4_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Queen's Tower: Platform (First Time, Plate Active)",
+    "displayName": "Queen's Tower: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x3c378087",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4_ObjectivePlatform"
     ],
@@ -29935,13 +30316,13 @@ const missionNodes = [
   {
     "id": "LR4_Pr_Power_Monitor",
     "name": "LR4_Pr_Power_Monitor",
-    "displayName": "Queen's Tower: Prince Power Monitor",
+    "displayName": "Queen's Tower: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x5a30006a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4_ObjectivePlatform"
     ],
@@ -29972,13 +30353,13 @@ const missionNodes = [
   {
     "id": "LR4_ODD_003_ArrivingInCirculation_1stTime",
     "name": "LR4_ODD_003_ArrivingInCirculation_1stTime",
-    "displayName": "Queen's Tower: Dialogue: Arrival in Circulation 1st Time",
+    "displayName": "Queen's Tower: Dialogue: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x86f49493",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR4_ObjectivePlatform"
     ],
@@ -30009,13 +30390,13 @@ const missionNodes = [
   {
     "id": "LR2_ObjPlatform_FirstTime_PlateInactive",
     "name": "LR2_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Tower of Ahriman: Platform (First Time, Plate Inactive)",
+    "displayName": "Tower of Ahriman: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x3e11c060",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_ObjectivePlatform"
     ],
@@ -30052,13 +30433,13 @@ const missionNodes = [
   {
     "id": "LR2_ObjPlatform_FirstTime_PlateActive",
     "name": "LR2_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Tower of Ahriman: Platform (First Time, Plate Active)",
+    "displayName": "Tower of Ahriman: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x3e11c061",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_ObjectivePlatform"
     ],
@@ -30095,13 +30476,13 @@ const missionNodes = [
   {
     "id": "LR2_Pr_Power_Monitor",
     "name": "LR2_Pr_Power_Monitor",
-    "displayName": "Tower of Ahriman: Prince Power Monitor",
+    "displayName": "Tower of Ahriman: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x5a3000cd",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_ObjectivePlatform"
     ],
@@ -30132,13 +30513,13 @@ const missionNodes = [
   {
     "id": "LR2_ODD_003_ArrivingInCirculation_1stTime",
     "name": "LR2_ODD_003_ArrivingInCirculation_1stTime",
-    "displayName": "Tower of Ahriman: Dialogue: Arrival in Circulation 1st Time",
+    "displayName": "Tower of Ahriman: Dialogue: Enter the Area (First Time)",
     "kind": "item",
     "hash": "0x86a44031",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_ObjectivePlatform"
     ],
@@ -30169,13 +30550,13 @@ const missionNodes = [
   {
     "id": "LR2_CIN_003_1stPuzzlePlatform",
     "name": "LR2_CIN_003_1stPuzzlePlatform",
-    "displayName": "Tower of Ahriman: Cutscene: 1st Puzzle Platform",
+    "displayName": "Tower of Ahriman: First Puzzle Platform (Cutscene)",
     "kind": "item",
     "hash": "0x50c411e7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_Puzzles_Challenges"
     ],
@@ -30206,13 +30587,13 @@ const missionNodes = [
   {
     "id": "LR2_CIN_005_CrankActivation",
     "name": "LR2_CIN_005_CrankActivation",
-    "displayName": "Tower of Ahriman: Cutscene: Crank Activation",
+    "displayName": "Tower of Ahriman: Crank Turned (Cutscene)",
     "kind": "item",
     "hash": "0x50c41220",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_Puzzles_Challenges"
     ],
@@ -30242,7 +30623,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -30256,13 +30641,13 @@ const missionNodes = [
   {
     "id": "LR2_SE_019_4thPuzzle",
     "name": "LR2_SE_019_4thPuzzle",
-    "displayName": "Tower of Ahriman: 4th Puzzle",
+    "displayName": "Tower of Ahriman: Fourth Puzzle Platform",
     "kind": "item",
     "hash": "0x80b8000a",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_Puzzles_Challenges"
     ],
@@ -30299,13 +30684,13 @@ const missionNodes = [
   {
     "id": "LR2_ODD_4thPuzzleCrankDone",
     "name": "LR2_ODD_4thPuzzleCrankDone",
-    "displayName": "Tower of Ahriman: Dialogue: 4th Puzzle Crank Done",
+    "displayName": "Tower of Ahriman: Dialogue: Fourth Puzzle Crank Done",
     "kind": "item",
     "hash": "0x6e9bdaab",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_Puzzles_Challenges"
     ],
@@ -30342,13 +30727,13 @@ const missionNodes = [
   {
     "id": "LR2_Failsafe",
     "name": "LR2_Failsafe",
-    "displayName": "Tower of Ahriman: Failsafe",
+    "displayName": "Tower of Ahriman: Puzzle Failsafe",
     "kind": "item",
     "hash": "0x8bc9e809",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR2_Puzzles_Challenges"
     ],
@@ -30379,13 +30764,13 @@ const missionNodes = [
   {
     "id": "LR5_ObjPlatform_FirstTime_PlateInactive",
     "name": "LR5_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "City of Light: Platform (First Time, Plate Inactive)",
+    "displayName": "City of Light: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x45628fa1",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5_ObjectivePlatform"
     ],
@@ -30422,13 +30807,13 @@ const missionNodes = [
   {
     "id": "LR5_ObjPlatform_FirstTime_PlateActive",
     "name": "LR5_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "City of Light: Platform (First Time, Plate Active)",
+    "displayName": "City of Light: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x45628fa2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5_ObjectivePlatform"
     ],
@@ -30465,13 +30850,13 @@ const missionNodes = [
   {
     "id": "LR5_Pr_Power_Monitor",
     "name": "LR5_Pr_Power_Monitor",
-    "displayName": "City of Light: Prince Power Monitor",
+    "displayName": "City of Light: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x5a224019",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "LR5_ObjectivePlatform"
     ],
@@ -30502,13 +30887,13 @@ const missionNodes = [
   {
     "id": "OB1_ObjPlatform_FirstTime_PlateInactive",
     "name": "OB1_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Machinery Ground: Platform (First Time, Plate Inactive)",
+    "displayName": "Machinery Ground: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x07c14046",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1_ObjectivePlatform"
     ],
@@ -30528,7 +30913,7 @@ const missionNodes = [
       {
         "source": "OB1_SCE_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       }
     ],
     "scenes": [
@@ -30550,13 +30935,13 @@ const missionNodes = [
   {
     "id": "OB1_ObjPlatform_FirstTime_PlateActive",
     "name": "OB1_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Machinery Ground: Platform (First Time, Plate Active)",
+    "displayName": "Machinery Ground: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x07c14047",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB1_ObjectivePlatform"
     ],
@@ -30593,13 +30978,13 @@ const missionNodes = [
   {
     "id": "OB1_ObjPlatform_Return_PlateInactive",
     "name": "OB1_ObjPlatform_Return_PlateInactive",
-    "displayName": "Machinery Ground: Platform (Return, Plate Inactive)",
+    "displayName": "Machinery Ground: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x07c14048",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1_ObjectivePlatform"
     ],
@@ -30641,13 +31026,13 @@ const missionNodes = [
   {
     "id": "OB1_SCE_OBJ_Platform_PowerCheck",
     "name": "OB1_SCE_OBJ_Platform_PowerCheck",
-    "displayName": "Machinery Ground: Fertile Ground Platform Power Check",
+    "displayName": "Machinery Ground: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x57d31164",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB1_ObjectivePlatform"
     ],
@@ -30678,13 +31063,13 @@ const missionNodes = [
   {
     "id": "OB2_ObjPlatform_FirstTime_PlateInactive",
     "name": "OB2_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Heaven's Stair: Platform (First Time, Plate Inactive)",
+    "displayName": "Heaven's Stair: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x16e740ef",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2_ObjectivePlatform"
     ],
@@ -30715,13 +31100,13 @@ const missionNodes = [
   {
     "id": "OB2_ObjPlatform_FirstTime_PlateActive",
     "name": "OB2_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Heaven's Stair: Platform (First Time, Plate Active)",
+    "displayName": "Heaven's Stair: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x16e740f0",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "OB2_ObjectivePlatform"
     ],
@@ -30758,13 +31143,13 @@ const missionNodes = [
   {
     "id": "OB2_ObjPlatform_Return_PlateInactive",
     "name": "OB2_ObjPlatform_Return_PlateInactive",
-    "displayName": "Heaven's Stair: Platform (Return, Plate Inactive)",
+    "displayName": "Heaven's Stair: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x16e740f2",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB2_ObjectivePlatform"
     ],
@@ -30801,13 +31186,13 @@ const missionNodes = [
   {
     "id": "OB5_ObjPlatform_FirstTime_PlateInactive",
     "name": "OB5_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Reservoir: Platform (First Time, Plate Inactive)",
+    "displayName": "Reservoir: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x263bc003",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5_ObjectivePlatform"
     ],
@@ -30838,13 +31223,13 @@ const missionNodes = [
   {
     "id": "OB5_ObjPlatform_FirstTime_PlateActive",
     "name": "OB5_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Reservoir: Platform (First Time, Plate Active)",
+    "displayName": "Reservoir: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x263bc004",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5_ObjectivePlatform"
     ],
@@ -30875,13 +31260,13 @@ const missionNodes = [
   {
     "id": "OB5_ObjPlatform_Return_PlateInactive",
     "name": "OB5_ObjPlatform_Return_PlateInactive",
-    "displayName": "Reservoir: Platform (Return, Plate Inactive)",
+    "displayName": "Reservoir: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x263bc005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5_ObjectivePlatform"
     ],
@@ -30918,13 +31303,13 @@ const missionNodes = [
   {
     "id": "OB5_ObjPlatform_Return_PlateActive",
     "name": "OB5_ObjPlatform_Return_PlateActive",
-    "displayName": "Reservoir: Platform (Return, Plate Active)",
+    "displayName": "Reservoir: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x263bc006",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB5_ObjectivePlatform"
     ],
@@ -30961,13 +31346,13 @@ const missionNodes = [
   {
     "id": "OB6_ObjPlatform_FirstTime_BubbleHealed",
     "name": "OB6_ObjPlatform_FirstTime_BubbleHealed",
-    "displayName": "Cauldron: Fertile Ground Platform First Time Fertile Ground Level Healed",
+    "displayName": "Cauldron: Arrive at Fertile Ground Platform (First Time, Another Area Healed Before)",
     "kind": "item",
     "hash": "0x85e20011",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB6_ObjectivePlatform"
     ],
@@ -30998,13 +31383,13 @@ const missionNodes = [
   {
     "id": "OB4_ObjPlatform_FirstTime_PlateInactive",
     "name": "OB4_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Construction Yard: Platform (First Time, Plate Inactive)",
+    "displayName": "Construction Yard: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x40138a42",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_ObjectivePlatform"
     ],
@@ -31019,7 +31404,7 @@ const missionNodes = [
       {
         "source": "OB4_SCE_SE_ObjPlat_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       },
       {
         "source": "OB4_SCE_SE_ObjPlat_PowerCheck",
@@ -31046,13 +31431,13 @@ const missionNodes = [
   {
     "id": "OB4_ObjPlatform_Return_PlateInactive",
     "name": "OB4_ObjPlatform_Return_PlateInactive",
-    "displayName": "Construction Yard: Platform (Return, Plate Inactive)",
+    "displayName": "Construction Yard: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x40138a43",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_ObjectivePlatform"
     ],
@@ -31094,13 +31479,13 @@ const missionNodes = [
   {
     "id": "OB4_ObjPlatform_Return_PlateActive",
     "name": "OB4_ObjPlatform_Return_PlateActive",
-    "displayName": "Construction Yard: Platform (Return, Plate Active)",
+    "displayName": "Construction Yard: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x40138a44",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_ObjectivePlatform"
     ],
@@ -31137,13 +31522,13 @@ const missionNodes = [
   {
     "id": "OB4_ObjPlatform_FirstTime_PlateActive",
     "name": "OB4_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Construction Yard: Platform (First Time, Plate Active)",
+    "displayName": "Construction Yard: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x40138a45",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_ObjectivePlatform"
     ],
@@ -31180,13 +31565,13 @@ const missionNodes = [
   {
     "id": "OB4_SCE_SE_ObjPlat_PowerCheck",
     "name": "OB4_SCE_SE_ObjPlat_PowerCheck",
-    "displayName": "Construction Yard: Platform Power Check",
+    "displayName": "Construction Yard: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x882b8417",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_ObjectivePlatform"
     ],
@@ -31217,13 +31602,13 @@ const missionNodes = [
   {
     "id": "OB4_PuzzleChallenge",
     "name": "OB4_PuzzleChallenge",
-    "displayName": "Construction Yard: Puzzle Challenge",
+    "displayName": "Construction Yard: Puzzle Solved",
     "kind": "item",
     "hash": "0x43160339",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_002_Puzzle"
     ],
@@ -31254,13 +31639,13 @@ const missionNodes = [
   {
     "id": "OB4_PuzzleReturn",
     "name": "OB4_PuzzleReturn",
-    "displayName": "Construction Yard: Puzzle Return",
+    "displayName": "Construction Yard: Puzzle: Back Without Solving It",
     "kind": "item",
     "hash": "0x432ec005",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_002_Puzzle"
     ],
@@ -31297,13 +31682,13 @@ const missionNodes = [
   {
     "id": "OB4_PuzzleLeverHint",
     "name": "OB4_PuzzleLeverHint",
-    "displayName": "Construction Yard: Puzzle Lever Hint",
+    "displayName": "Construction Yard: Puzzle Hint: Lever",
     "kind": "item",
     "hash": "0x432ec006",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_002_Puzzle"
     ],
@@ -31340,7 +31725,7 @@ const missionNodes = [
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_002_Puzzle"
     ],
@@ -31369,13 +31754,13 @@ const missionNodes = [
   {
     "id": "OB4_PuzzleLongBeamHint",
     "name": "OB4_PuzzleLongBeamHint",
-    "displayName": "Construction Yard: Puzzle Long Beam Hint",
+    "displayName": "Construction Yard: Puzzle Hint: Long Beam",
     "kind": "item",
     "hash": "0x432ec013",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "OB4_002_Puzzle"
     ],
@@ -31417,13 +31802,13 @@ const missionNodes = [
   {
     "id": "RC1_ObjPlatform_FirstTime_PlateInactive",
     "name": "RC1_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Windmills: Platform (First Time, Plate Inactive)",
+    "displayName": "Windmills: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x0f2e801d",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_ObjectivePlatform"
     ],
@@ -31438,7 +31823,7 @@ const missionNodes = [
       {
         "source": "RC1_SCE_OBJ_Plaform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       },
       {
         "source": "RC1_SCE_OBJ_Plaform_PowerCheck",
@@ -31465,13 +31850,13 @@ const missionNodes = [
   {
     "id": "RC1_ObjPlatform_Return_PlateInactive",
     "name": "RC1_ObjPlatform_Return_PlateInactive",
-    "displayName": "Windmills: Platform (Return, Plate Inactive)",
+    "displayName": "Windmills: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x0f2e801e",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_ObjectivePlatform"
     ],
@@ -31513,13 +31898,13 @@ const missionNodes = [
   {
     "id": "RC1_ObjPlatform_FirstTime_PlateActive",
     "name": "RC1_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Windmills: Platform (First Time, Plate Active)",
+    "displayName": "Windmills: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x0f2e801f",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_ObjectivePlatform"
     ],
@@ -31556,13 +31941,13 @@ const missionNodes = [
   {
     "id": "RC1_ObjPlatform_Return_PlateActive",
     "name": "RC1_ObjPlatform_Return_PlateActive",
-    "displayName": "Windmills: Platform (Return, Plate Active)",
+    "displayName": "Windmills: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x0f2e8020",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_ObjectivePlatform"
     ],
@@ -31599,13 +31984,13 @@ const missionNodes = [
   {
     "id": "RC1_SCE_OBJ_Plaform_PowerCheck",
     "name": "RC1_SCE_OBJ_Plaform_PowerCheck",
-    "displayName": "Windmills: Platform Power Check",
+    "displayName": "Windmills: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x57b0e613",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC1_ObjectivePlatform"
     ],
@@ -31636,13 +32021,13 @@ const missionNodes = [
   {
     "id": "RC2_ObjPlatform_FirstTime_PlateInactive",
     "name": "RC2_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Martyr's Tower: Platform (First Time, Plate Inactive)",
+    "displayName": "Martyr's Tower: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x198e90c8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_ObjectivePlatform"
     ],
@@ -31657,7 +32042,7 @@ const missionNodes = [
       {
         "source": "RC2_SCE_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       },
       {
         "source": "RC2_SCE_OBJ_Platform_PowerCheck",
@@ -31684,13 +32069,13 @@ const missionNodes = [
   {
     "id": "RC2_ObjPlatform_FirstTime_PlateActive",
     "name": "RC2_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Martyr's Tower: Platform (First Time, Plate Active)",
+    "displayName": "Martyr's Tower: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x198e90c9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_ObjectivePlatform"
     ],
@@ -31727,13 +32112,13 @@ const missionNodes = [
   {
     "id": "RC2_ObjPlatform_Return_PlateInactive",
     "name": "RC2_ObjPlatform_Return_PlateInactive",
-    "displayName": "Martyr's Tower: Platform (Return, Plate Inactive)",
+    "displayName": "Martyr's Tower: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x198e90ca",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_ObjectivePlatform"
     ],
@@ -31775,13 +32160,13 @@ const missionNodes = [
   {
     "id": "RC2_ObjPlatform_Return_PlateActive",
     "name": "RC2_ObjPlatform_Return_PlateActive",
-    "displayName": "Martyr's Tower: Platform (Return, Plate Active)",
+    "displayName": "Martyr's Tower: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x198e90cb",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_ObjectivePlatform"
     ],
@@ -31818,13 +32203,13 @@ const missionNodes = [
   {
     "id": "RC2_SCE_OBJ_Platform_PowerCheck",
     "name": "RC2_SCE_OBJ_Platform_PowerCheck",
-    "displayName": "Martyr's Tower: Fertile Ground Platform Power Check",
+    "displayName": "Martyr's Tower: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x57b0f258",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC2_ObjectivePlatform"
     ],
@@ -31855,13 +32240,13 @@ const missionNodes = [
   {
     "id": "RC5_ObjPlatform_FirstTime_PlateInactive",
     "name": "RC5_ObjPlatform_FirstTime_PlateInactive",
-    "displayName": "Sun Temple: Platform (First Time, Plate Inactive)",
+    "displayName": "Sun Temple: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0xcd580752",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_SE_ObjectivePlatform"
     ],
@@ -31892,13 +32277,13 @@ const missionNodes = [
   {
     "id": "RC5_ObjPlatform_FirstTime_PlateActive",
     "name": "RC5_ObjPlatform_FirstTime_PlateActive",
-    "displayName": "Sun Temple: Platform (First Time, Plate Active)",
+    "displayName": "Sun Temple: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0xcd580791",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC5_SE_ObjectivePlatform"
     ],
@@ -31929,13 +32314,13 @@ const missionNodes = [
   {
     "id": "RC6_ObjPlatform_FirstTime",
     "name": "RC6_ObjPlatform_FirstTime",
-    "displayName": "King's Gate: Fertile Ground Platform First Time",
+    "displayName": "King's Gate: Arrive at Fertile Ground Platform (First Time, Another Area Healed Before)",
     "kind": "item",
     "hash": "0x53c80031",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC6_ObjectivePlatform"
     ],
@@ -31966,13 +32351,13 @@ const missionNodes = [
   {
     "id": "RC4_OBjPlatform_FirstTime_PlateInactive_V1",
     "name": "RC4_OBjPlatform_FirstTime_PlateInactive_V1",
-    "displayName": "Marshalling Ground: O Bj Platform First Time Plate Inactive v1",
+    "displayName": "Marshalling Ground: Arrive at Fertile Ground Platform (First Time, Power Not Owned)",
     "kind": "item",
     "hash": "0x2dc72cd7",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_SE_Objective Platform"
     ],
@@ -31987,7 +32372,7 @@ const missionNodes = [
       {
         "source": "RC4_SCE_OBJ_Platform_PowerCheck",
         "inverted": false,
-        "port": "Normal"
+        "port": "Unlocked"
       },
       {
         "source": "RC4_SCE_OBJ_Platform_PowerCheck",
@@ -32014,13 +32399,13 @@ const missionNodes = [
   {
     "id": "RC4_OBjPlatform_FirstTime_PlateActive_V3",
     "name": "RC4_OBjPlatform_FirstTime_PlateActive_V3",
-    "displayName": "Marshalling Ground: O Bj Platform First Time Plate Active v3",
+    "displayName": "Marshalling Ground: Arrive at Fertile Ground Platform (First Time, Power Owned)",
     "kind": "item",
     "hash": "0x2dc72cd8",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_SE_Objective Platform"
     ],
@@ -32057,13 +32442,13 @@ const missionNodes = [
   {
     "id": "RC4_OBjPlatform_Return_PlateInactive_V2",
     "name": "RC4_OBjPlatform_Return_PlateInactive_V2",
-    "displayName": "Marshalling Ground: O Bj Platform Return Plate Inactive v2",
+    "displayName": "Marshalling Ground: Arrive at Fertile Ground Platform (Return, Power Not Owned)",
     "kind": "item",
     "hash": "0x2dc72cd9",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_SE_Objective Platform"
     ],
@@ -32105,13 +32490,13 @@ const missionNodes = [
   {
     "id": "RC4_OBjPlatform_Return_PlateActive_V4",
     "name": "RC4_OBjPlatform_Return_PlateActive_V4",
-    "displayName": "Marshalling Ground: O Bj Platform Return Plate Active v4",
+    "displayName": "Marshalling Ground: Arrive at Fertile Ground Platform (Return, Power Owned)",
     "kind": "item",
     "hash": "0x2dc72cda",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_SE_Objective Platform"
     ],
@@ -32148,13 +32533,13 @@ const missionNodes = [
   {
     "id": "RC4_SCE_OBJ_Platform_PowerCheck",
     "name": "RC4_SCE_OBJ_Platform_PowerCheck",
-    "displayName": "Marshalling Ground: Fertile Ground Platform Power Check",
+    "displayName": "Marshalling Ground: Check if the Power Is Owned",
     "kind": "item",
     "hash": "0x56d60b65",
     "type": "MissionItemSceneSequencer",
     "bundle": "base",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "RC4_SE_Objective Platform"
     ],
@@ -32185,7 +32570,7 @@ const missionNodes = [
   {
     "id": "0xd71a8526",
     "name": "0xd71a8526",
-    "displayName": "Epilogue DLC Addon (0xd71a8526)",
+    "displayName": "Epilogue DLC (Add-on Root)",
     "kind": "item",
     "hash": "0xd71a8526",
     "type": "DLCMissionAddon",
@@ -32211,7 +32596,7 @@ const missionNodes = [
   {
     "id": "DLC_Root",
     "name": "DLC_Root",
-    "displayName": "Epilogue DLC Root",
+    "displayName": "Epilogue DLC: All Areas",
     "kind": "item",
     "hash": "0xd3258002",
     "type": "MissionItemList",
@@ -32296,7 +32681,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32389,7 +32778,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32489,7 +32882,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32597,7 +32994,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32697,7 +33098,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32749,7 +33154,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32815,7 +33224,7 @@ const missionNodes = [
   {
     "id": "DLC_Fresco_LDD_Manager",
     "name": "DLC_Fresco_LDD_Manager",
-    "displayName": "DLC: Fresco Manager",
+    "displayName": "Epilogue DLC: Fresco Tracker",
     "kind": "item",
     "hash": "0xeb1b8003",
     "type": "MissionItemList",
@@ -32859,13 +33268,13 @@ const missionNodes = [
   {
     "id": "01_Intro_CINEMATIC",
     "name": "01_Intro_CINEMATIC",
-    "displayName": "DLC 01 (Entrance): Cutscene - Intro",
+    "displayName": "DLC 01 Entrance: Opening Cutscene",
     "kind": "item",
     "hash": "0xd3258008",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_01_Entrance"
     ],
@@ -32889,7 +33298,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -32903,13 +33316,13 @@ const missionNodes = [
   {
     "id": "01_Elika_Runs",
     "name": "01_Elika_Runs",
-    "displayName": "DLC 01 (Entrance): Elika Runs",
+    "displayName": "DLC 01 Entrance: Follow Elika (Part 1)",
     "kind": "item",
     "hash": "0xd3258009",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_01_Entrance"
     ],
@@ -32946,13 +33359,13 @@ const missionNodes = [
   {
     "id": "01_Fight_MK_Intro",
     "name": "01_Fight_MK_Intro",
-    "displayName": "DLC 01 (Entrance): Fight Mourning King Intro",
+    "displayName": "DLC 01 Entrance: Mourning King Fight Starts",
     "kind": "item",
     "hash": "0xd325800a",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "DLC_01_Entrance"
     ],
@@ -32995,13 +33408,13 @@ const missionNodes = [
   {
     "id": "01_Fight_MK_Outro",
     "name": "01_Fight_MK_Outro",
-    "displayName": "DLC 01 (Entrance): Fight Mourning King Outro",
+    "displayName": "DLC 01 Entrance: Mourning King Fight Ends",
     "kind": "item",
     "hash": "0xd325800b",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_01_Entrance"
     ],
@@ -33038,13 +33451,13 @@ const missionNodes = [
   {
     "id": "01_Elika_Runs_More",
     "name": "01_Elika_Runs_More",
-    "displayName": "DLC 01 (Entrance): Elika Runs More",
+    "displayName": "DLC 01 Entrance: Follow Elika (Part 2)",
     "kind": "item",
     "hash": "0xea0e46f3",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_01_Entrance"
     ],
@@ -33081,13 +33494,13 @@ const missionNodes = [
   {
     "id": "01_Fight_MK_Taunts",
     "name": "01_Fight_MK_Taunts",
-    "displayName": "DLC 01 (Entrance): Fight Mourning King Taunts",
+    "displayName": "DLC 01 Entrance: Mourning King Fight Dialogue",
     "kind": "item",
     "hash": "0xeaff184f",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_01_Entrance"
     ],
@@ -33124,13 +33537,13 @@ const missionNodes = [
   {
     "id": "02_ODD",
     "name": "02_ODD",
-    "displayName": "DLC 02 (Corridor 1): Dialogue",
+    "displayName": "DLC 02 Corridor 1: Dialogue",
     "kind": "item",
     "hash": "0xd325801e",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_02_Corridor01"
     ],
@@ -33153,13 +33566,13 @@ const missionNodes = [
   {
     "id": "03_Fresco_Intro",
     "name": "03_Fresco_Intro",
-    "displayName": "DLC 03 (Reservoir): Fresco Intro",
+    "displayName": "DLC 03 Reservoir: First Fresco Seen",
     "kind": "item",
     "hash": "0xd3258026",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33182,13 +33595,13 @@ const missionNodes = [
   {
     "id": "03_Lever_Intro",
     "name": "03_Lever_Intro",
-    "displayName": "DLC 03 (Reservoir): Lever Intro",
+    "displayName": "DLC 03 Reservoir: Lever Seen",
     "kind": "item",
     "hash": "0xd3258027",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33217,13 +33630,13 @@ const missionNodes = [
   {
     "id": "03_Fight_SS_Intro",
     "name": "03_Fight_SS_Intro",
-    "displayName": "DLC 03 (Reservoir): Fight Shape Shifter Intro",
+    "displayName": "DLC 03 Reservoir: Shapeshifter Fight Starts",
     "kind": "item",
     "hash": "0xd3258028",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33260,13 +33673,13 @@ const missionNodes = [
   {
     "id": "03_Fight_PrinceODD",
     "name": "03_Fight_PrinceODD",
-    "displayName": "DLC 03 (Reservoir): Fight Prince Dialogue",
+    "displayName": "DLC 03 Reservoir: Prince's Dialogue During the Fight",
     "kind": "item",
     "hash": "0xe60a93fd",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33303,13 +33716,13 @@ const missionNodes = [
   {
     "id": "03_Fight_SSOutro",
     "name": "03_Fight_SSOutro",
-    "displayName": "DLC 03 (Reservoir): Fight Shape Shifter Outro",
+    "displayName": "DLC 03 Reservoir: Shapeshifter Fight Ends",
     "kind": "item",
     "hash": "0xe60a9672",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33346,13 +33759,13 @@ const missionNodes = [
   {
     "id": "03_Fight_Taunts",
     "name": "03_Fight_Taunts",
-    "displayName": "DLC 03 (Reservoir): Fight Taunts",
+    "displayName": "DLC 03 Reservoir: Shapeshifter Fight Dialogue",
     "kind": "item",
     "hash": "0xe9a1cdb9",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33389,13 +33802,13 @@ const missionNodes = [
   {
     "id": "03_LDD_01",
     "name": "03_LDD_01",
-    "displayName": "DLC 03 (Reservoir): Logic 01",
+    "displayName": "DLC 03 Reservoir: Dialogue 1",
     "kind": "item",
     "hash": "0xea0edb4b",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_03_Reservoir"
     ],
@@ -33432,13 +33845,13 @@ const missionNodes = [
   {
     "id": "04_ODD",
     "name": "04_ODD",
-    "displayName": "DLC 04 (Chimney): Dialogue",
+    "displayName": "DLC 04 Chimney: Dialogue",
     "kind": "item",
     "hash": "0xd325803b",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_04_Chimney"
     ],
@@ -33461,13 +33874,13 @@ const missionNodes = [
   {
     "id": "05_Intro_Hammam",
     "name": "05_Intro_Hammam",
-    "displayName": "DLC 05 (Hammam): Intro Hammam",
+    "displayName": "DLC 05 Hammam: Enter the Hammam",
     "kind": "item",
     "hash": "0xd3258046",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_05_Hammam"
     ],
@@ -33490,13 +33903,13 @@ const missionNodes = [
   {
     "id": "05_Intro_Energize",
     "name": "05_Intro_Energize",
-    "displayName": "DLC 05 (Hammam): Intro Energize",
+    "displayName": "DLC 05 Hammam: Introduction to the Energize Power",
     "kind": "item",
     "hash": "0xd3258047",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_05_Hammam"
     ],
@@ -33539,13 +33952,13 @@ const missionNodes = [
   {
     "id": "05_Gate",
     "name": "05_Gate",
-    "displayName": "DLC 05 (Hammam): Gate",
+    "displayName": "DLC 05 Hammam: Dialogue at the Gate",
     "kind": "item",
     "hash": "0xd3258048",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_05_Hammam"
     ],
@@ -33582,13 +33995,13 @@ const missionNodes = [
   {
     "id": "05_Pool_Levers",
     "name": "05_Pool_Levers",
-    "displayName": "DLC 05 (Hammam): Pool Levers",
+    "displayName": "DLC 05 Hammam: Pool Lever Pulled",
     "kind": "item",
     "hash": "0xd3258049",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_05_Hammam"
     ],
@@ -33625,13 +34038,13 @@ const missionNodes = [
   {
     "id": "05_Fight_SS_Intro",
     "name": "05_Fight_SS_Intro",
-    "displayName": "DLC 05 (Hammam): Fight Shape Shifter Intro",
+    "displayName": "DLC 05 Hammam: Shapeshifter Fight Starts",
     "kind": "item",
     "hash": "0xd3258057",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_05_Hammam"
     ],
@@ -33668,13 +34081,13 @@ const missionNodes = [
   {
     "id": "05_Fight_SS_Outro",
     "name": "05_Fight_SS_Outro",
-    "displayName": "DLC 05 (Hammam): Fight Shape Shifter Outro",
+    "displayName": "DLC 05 Hammam: Shapeshifter Fight Ends",
     "kind": "item",
     "hash": "0xd3258058",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_05_Hammam"
     ],
@@ -33711,13 +34124,13 @@ const missionNodes = [
   {
     "id": "06_ODD",
     "name": "06_ODD",
-    "displayName": "DLC 06 (Corridor 2): Dialogue",
+    "displayName": "DLC 06 Corridor 2: Dialogue",
     "kind": "item",
     "hash": "0xd325807d",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_06_Corridor02"
     ],
@@ -33740,13 +34153,13 @@ const missionNodes = [
   {
     "id": "07_Intro_Puzzle",
     "name": "07_Intro_Puzzle",
-    "displayName": "DLC 07 (Garden): Intro Puzzle",
+    "displayName": "DLC 07 Garden: Puzzle Intro",
     "kind": "item",
     "hash": "0xd3258083",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -33769,13 +34182,13 @@ const missionNodes = [
   {
     "id": "07_Lock_001",
     "name": "07_Lock_001",
-    "displayName": "DLC 07 (Garden): Lock 001",
+    "displayName": "DLC 07 Garden: Lock 1 Opened",
     "kind": "item",
     "hash": "0xd41084f2",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -33812,13 +34225,13 @@ const missionNodes = [
   {
     "id": "07_Lock_002",
     "name": "07_Lock_002",
-    "displayName": "DLC 07 (Garden): Lock 002",
+    "displayName": "DLC 07 Garden: Lock 2 Opened",
     "kind": "item",
     "hash": "0xd41084f3",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -33855,13 +34268,13 @@ const missionNodes = [
   {
     "id": "07_Lock_003",
     "name": "07_Lock_003",
-    "displayName": "DLC 07 (Garden): Lock 003",
+    "displayName": "DLC 07 Garden: Lock 3 Opened",
     "kind": "item",
     "hash": "0xd41084f4",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -33898,13 +34311,13 @@ const missionNodes = [
   {
     "id": "07_InitPuzzle",
     "name": "07_InitPuzzle",
-    "displayName": "DLC 07 (Garden): Init Puzzle",
+    "displayName": "DLC 07 Garden: Puzzle Setup",
     "kind": "item",
     "hash": "0xd41084f5",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -33957,13 +34370,13 @@ const missionNodes = [
   {
     "id": "07_Fight",
     "name": "07_Fight",
-    "displayName": "DLC 07 (Garden): Fight",
+    "displayName": "DLC 07 Garden: Fight",
     "kind": "item",
     "hash": "0xd41084f6",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -34006,13 +34419,13 @@ const missionNodes = [
   {
     "id": "07_OpenTheDoor",
     "name": "07_OpenTheDoor",
-    "displayName": "DLC 07 (Garden): Open The Door",
+    "displayName": "DLC 07 Garden: Door Opens",
     "kind": "item",
     "hash": "0xd4108984",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -34049,13 +34462,13 @@ const missionNodes = [
   {
     "id": "07_Garden_Intro",
     "name": "07_Garden_Intro",
-    "displayName": "DLC 07 (Garden): Garden Intro",
+    "displayName": "DLC 07 Garden: Garden Overview",
     "kind": "item",
     "hash": "0xe72bc05c",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -34086,13 +34499,13 @@ const missionNodes = [
   {
     "id": "07_Puzzle_All_LDD",
     "name": "07_Puzzle_All_LDD",
-    "displayName": "DLC 07 (Garden): Puzzle All Logic",
+    "displayName": "DLC 07 Garden: Dialogue: All Locks Opened",
     "kind": "item",
     "hash": "0xea333800",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -34139,13 +34552,13 @@ const missionNodes = [
   {
     "id": "07_Puzzle_LDD_1Bar",
     "name": "07_Puzzle_LDD_1Bar",
-    "displayName": "DLC 07 (Garden): Puzzle Logic 1 Bar",
+    "displayName": "DLC 07 Garden: Dialogue: One Lock Opened",
     "kind": "item",
     "hash": "0xea333806",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -34182,13 +34595,13 @@ const missionNodes = [
   {
     "id": "07_Puzzle_LDD_2Bars",
     "name": "07_Puzzle_LDD_2Bars",
-    "displayName": "DLC 07 (Garden): Puzzle Logic 2 Bars",
+    "displayName": "DLC 07 Garden: Dialogue: Two Locks Opened",
     "kind": "item",
     "hash": "0xea33380a",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_07_Garden"
     ],
@@ -34225,13 +34638,13 @@ const missionNodes = [
   {
     "id": "08_Fight_Intro_Outro",
     "name": "08_Fight_Intro_Outro",
-    "displayName": "DLC 08 (Tunnel): Fight Intro Outro",
+    "displayName": "DLC 08 Tunnel: Shapeshifter Fight",
     "kind": "item",
     "hash": "0xd3258088",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_08_Tunnel"
     ],
@@ -34255,7 +34668,11 @@ const missionNodes = [
         "kind": "SendEvent",
         "timing": 1,
         "revert": true,
-        "effects": []
+        "effects": [
+          {
+            "op": "autosave"
+          }
+        ]
       }
     ],
     "decodedOk": true,
@@ -34269,13 +34686,13 @@ const missionNodes = [
   {
     "id": "08_LDD_01",
     "name": "08_LDD_01",
-    "displayName": "DLC 08 (Tunnel): Logic 01",
+    "displayName": "DLC 08 Tunnel: Dialogue 1",
     "kind": "item",
     "hash": "0xea5d4bca",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_08_Tunnel"
     ],
@@ -34306,13 +34723,13 @@ const missionNodes = [
   {
     "id": "09_Intro_Tomb",
     "name": "09_Intro_Tomb",
-    "displayName": "DLC 09 (Tomb): Intro Tomb",
+    "displayName": "DLC 09 Tomb: Enter the Tomb",
     "kind": "item",
     "hash": "0xd325808e",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_09_Tomb"
     ],
@@ -34343,13 +34760,13 @@ const missionNodes = [
   {
     "id": "09_Fight_MK_Intro",
     "name": "09_Fight_MK_Intro",
-    "displayName": "DLC 09 (Tomb): Fight Mourning King Intro",
+    "displayName": "DLC 09 Tomb: Mourning King Fight Starts",
     "kind": "item",
     "hash": "0xe64bea65",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_09_Tomb"
     ],
@@ -34386,13 +34803,13 @@ const missionNodes = [
   {
     "id": "09_Fight_MK_Outro",
     "name": "09_Fight_MK_Outro",
-    "displayName": "DLC 09 (Tomb): Fight Mourning King Outro",
+    "displayName": "DLC 09 Tomb: Mourning King Fight Ends",
     "kind": "item",
     "hash": "0xe64bea66",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_09_Tomb"
     ],
@@ -34429,13 +34846,13 @@ const missionNodes = [
   {
     "id": "09_LDD_03",
     "name": "09_LDD_03",
-    "displayName": "DLC 09 (Tomb): Logic 03",
+    "displayName": "DLC 09 Tomb: Dialogue: Lever Turned",
     "kind": "item",
     "hash": "0xea5d55fc",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_09_Tomb"
     ],
@@ -34472,13 +34889,13 @@ const missionNodes = [
   {
     "id": "09_Flight_MK_Taunts",
     "name": "09_Flight_MK_Taunts",
-    "displayName": "DLC 09 (Tomb): Flight Mourning King Taunts",
+    "displayName": "DLC 09 Tomb: Mourning King Fight Dialogue",
     "kind": "item",
     "hash": "0xeaff2577",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_09_Tomb"
     ],
@@ -34515,13 +34932,13 @@ const missionNodes = [
   {
     "id": "10_Fight_Intro_Outro_LDD",
     "name": "10_Fight_Intro_Outro_LDD",
-    "displayName": "DLC 10 (Corridor 3): Fight Intro Outro Logic",
+    "displayName": "DLC 10 Corridor 3: Shapeshifter Fight",
     "kind": "item",
     "hash": "0xd3258094",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 1,
-    "seqModeName": "Serial",
+    "seqModeName": "Concurrent",
     "parents": [
       "DLC_10_Corridor03"
     ],
@@ -34552,13 +34969,13 @@ const missionNodes = [
   {
     "id": "10_LDD_01",
     "name": "10_LDD_01",
-    "displayName": "DLC 10 (Corridor 3): Logic 01",
+    "displayName": "DLC 10 Corridor 3: Dialogue 1",
     "kind": "item",
     "hash": "0xea6dd18d",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_10_Corridor03"
     ],
@@ -34589,13 +35006,13 @@ const missionNodes = [
   {
     "id": "11_Fight_MK_Intro",
     "name": "11_Fight_MK_Intro",
-    "displayName": "DLC 11 (Ballroom): Fight Mourning King Intro",
+    "displayName": "DLC 11 Ballroom: Final Mourning King Fight",
     "kind": "item",
     "hash": "0xd325809a",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34626,13 +35043,13 @@ const missionNodes = [
   {
     "id": "11_Platform_Cin",
     "name": "11_Platform_Cin",
-    "displayName": "DLC 11 (Ballroom): Platform Cin",
+    "displayName": "DLC 11 Ballroom: Platform Reached (Cutscene)",
     "kind": "item",
     "hash": "0xe6c45a65",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34669,13 +35086,13 @@ const missionNodes = [
   {
     "id": "11_Final_Cin",
     "name": "11_Final_Cin",
-    "displayName": "DLC 11 (Ballroom): Final Cin",
+    "displayName": "DLC 11 Ballroom: Ending Cutscene",
     "kind": "item",
     "hash": "0xe6c45a66",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34712,13 +35129,13 @@ const missionNodes = [
   {
     "id": "11_LDD_12_13",
     "name": "11_LDD_12_13",
-    "displayName": "DLC 11 (Ballroom): Logic 12 13",
+    "displayName": "DLC 11 Ballroom: Dialogue After the Whispers",
     "kind": "item",
     "hash": "0xea7bc6a2",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34755,13 +35172,13 @@ const missionNodes = [
   {
     "id": "11_LDD_14_15",
     "name": "11_LDD_14_15",
-    "displayName": "DLC 11 (Ballroom): Logic 14 15",
+    "displayName": "DLC 11 Ballroom: Dialogue on the Bridge",
     "kind": "item",
     "hash": "0xea7bc6d2",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34798,13 +35215,13 @@ const missionNodes = [
   {
     "id": "11_LDD_12_13_Whisper",
     "name": "11_LDD_12_13_Whisper",
-    "displayName": "DLC 11 (Ballroom): Logic 12 13 Whisper",
+    "displayName": "DLC 11 Ballroom: Whispers",
     "kind": "item",
     "hash": "0xeac3d1a6",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34841,13 +35258,13 @@ const missionNodes = [
   {
     "id": "11_Fight_MK_Taunts",
     "name": "11_Fight_MK_Taunts",
-    "displayName": "DLC 11 (Ballroom): Fight Mourning King Taunts",
+    "displayName": "DLC 11 Ballroom: Mourning King Fight Dialogue (Part 1)",
     "kind": "item",
     "hash": "0x02b8c426",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34878,13 +35295,13 @@ const missionNodes = [
   {
     "id": "11_Fight_MK_Taunts02",
     "name": "11_Fight_MK_Taunts02",
-    "displayName": "DLC 11 (Ballroom): Fight Mourning King Taunts 02",
+    "displayName": "DLC 11 Ballroom: Mourning King Fight Dialogue (Part 2)",
     "kind": "item",
     "hash": "0x06014010",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34915,13 +35332,13 @@ const missionNodes = [
   {
     "id": "11_Fight_MK_Taunts03",
     "name": "11_Fight_MK_Taunts03",
-    "displayName": "DLC 11 (Ballroom): Fight Mourning King Taunts 03",
+    "displayName": "DLC 11 Ballroom: Mourning King Fight Dialogue (Part 3)",
     "kind": "item",
     "hash": "0x0601408d",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_11_Ballroom"
     ],
@@ -34952,13 +35369,13 @@ const missionNodes = [
   {
     "id": "03_fresco_1",
     "name": "03_fresco_1",
-    "displayName": "DLC 03 (Reservoir): fresco 1",
+    "displayName": "DLC 03 Reservoir: Fresco 1",
     "kind": "item",
     "hash": "0xeb1b8004",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -34989,13 +35406,13 @@ const missionNodes = [
   {
     "id": "03_fresco_2",
     "name": "03_fresco_2",
-    "displayName": "DLC 03 (Reservoir): fresco 2",
+    "displayName": "DLC 03 Reservoir: Fresco 2",
     "kind": "item",
     "hash": "0xeb1b8005",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35026,13 +35443,13 @@ const missionNodes = [
   {
     "id": "05_fresco_1",
     "name": "05_fresco_1",
-    "displayName": "DLC 05 (Hammam): fresco 1",
+    "displayName": "DLC 05 Hammam: Fresco 1",
     "kind": "item",
     "hash": "0xeb1b92aa",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35063,13 +35480,13 @@ const missionNodes = [
   {
     "id": "05_fresco_2",
     "name": "05_fresco_2",
-    "displayName": "DLC 05 (Hammam): fresco 2",
+    "displayName": "DLC 05 Hammam: Fresco 2",
     "kind": "item",
     "hash": "0xeb1b92ab",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35100,13 +35517,13 @@ const missionNodes = [
   {
     "id": "07_fresco_1",
     "name": "07_fresco_1",
-    "displayName": "DLC 07 (Garden): fresco 1",
+    "displayName": "DLC 07 Garden: Fresco 1",
     "kind": "item",
     "hash": "0xeb1b92b2",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35137,13 +35554,13 @@ const missionNodes = [
   {
     "id": "07_fresco_2",
     "name": "07_fresco_2",
-    "displayName": "DLC 07 (Garden): fresco 2",
+    "displayName": "DLC 07 Garden: Fresco 2",
     "kind": "item",
     "hash": "0xeb1b92b3",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35174,13 +35591,13 @@ const missionNodes = [
   {
     "id": "09_fresco_1",
     "name": "09_fresco_1",
-    "displayName": "DLC 09 (Tomb): fresco 1",
+    "displayName": "DLC 09 Tomb: Fresco 1",
     "kind": "item",
     "hash": "0xeb1b92b4",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35211,13 +35628,13 @@ const missionNodes = [
   {
     "id": "09_fresco_2",
     "name": "09_fresco_2",
-    "displayName": "DLC 09 (Tomb): fresco 2",
+    "displayName": "DLC 09 Tomb: Fresco 2",
     "kind": "item",
     "hash": "0xeb1b92b5",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35248,13 +35665,13 @@ const missionNodes = [
   {
     "id": "11_fresco_1",
     "name": "11_fresco_1",
-    "displayName": "DLC 11 (Ballroom): fresco 1",
+    "displayName": "DLC 11 Ballroom: Fresco 1",
     "kind": "item",
     "hash": "0xeb1b92b6",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35285,13 +35702,13 @@ const missionNodes = [
   {
     "id": "11_fresco_2",
     "name": "11_fresco_2",
-    "displayName": "DLC 11 (Ballroom): fresco 2",
+    "displayName": "DLC 11 Ballroom: Fresco 2",
     "kind": "item",
     "hash": "0xeb1b92b7",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35322,13 +35739,13 @@ const missionNodes = [
   {
     "id": "Ach_LDD_2",
     "name": "Ach_LDD_2",
-    "displayName": "DLC: Achievement Tracker 2",
+    "displayName": "Epilogue DLC: 5 of 10 Frescoes Found",
     "kind": "item",
     "hash": "0xeb1b92de",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35365,13 +35782,13 @@ const missionNodes = [
   {
     "id": "Ach_LDD_3",
     "name": "Ach_LDD_3",
-    "displayName": "DLC: Achievement Tracker 3",
+    "displayName": "Epilogue DLC: All 10 Frescoes Found",
     "kind": "item",
     "hash": "0xeb1b92e2",
     "type": "MissionItemSceneSequencer",
     "bundle": "dlc",
     "seqMode": 0,
-    "seqModeName": "Concurrent",
+    "seqModeName": "Serial",
     "parents": [
       "DLC_Fresco_LDD_Manager"
     ],
@@ -35408,7 +35825,7 @@ const missionNodes = [
   {
     "id": "Desert::op0",
     "name": "Desert::op0",
-    "displayName": "The Desert (OR Gate #0)",
+    "displayName": "The Desert: Any One Of (1)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "Desert",
@@ -35441,7 +35858,7 @@ const missionNodes = [
   {
     "id": "Desert::op1",
     "name": "Desert::op1",
-    "displayName": "The Desert (OR Gate #1)",
+    "displayName": "The Desert: Any One Of (2)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "Desert",
@@ -35474,7 +35891,7 @@ const missionNodes = [
   {
     "id": "Desert::op2",
     "name": "Desert::op2",
-    "displayName": "The Desert (OR Gate #2)",
+    "displayName": "The Desert: Any One Of (3)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "Desert",
@@ -35507,7 +35924,7 @@ const missionNodes = [
   {
     "id": "VINES::op0",
     "name": "VINES::op0",
-    "displayName": "Vines Traversal (AND Gate #0)",
+    "displayName": "Vines Tutorials: All Of (1)",
     "kind": "gate",
     "gateType": "And",
     "owner": "VINES",
@@ -35545,7 +35962,7 @@ const missionNodes = [
   {
     "id": "VINES::op1",
     "name": "VINES::op1",
-    "displayName": "Vines Traversal (AND Gate #1)",
+    "displayName": "Vines Tutorials: All Of (2)",
     "kind": "gate",
     "gateType": "And",
     "owner": "VINES",
@@ -35568,7 +35985,7 @@ const missionNodes = [
   {
     "id": "VINES::op2",
     "name": "VINES::op2",
-    "displayName": "Vines Traversal (AND Gate #2)",
+    "displayName": "Vines Tutorials: All Of (3)",
     "kind": "gate",
     "gateType": "And",
     "owner": "VINES",
@@ -35591,7 +36008,7 @@ const missionNodes = [
   {
     "id": "VINES::op3",
     "name": "VINES::op3",
-    "displayName": "Vines Traversal (AND Gate #3)",
+    "displayName": "Vines Tutorials: All Of (4)",
     "kind": "gate",
     "gateType": "And",
     "owner": "VINES",
@@ -35619,7 +36036,7 @@ const missionNodes = [
   {
     "id": "SLIDES::op0",
     "name": "SLIDES::op0",
-    "displayName": "Slides (OR Gate #0)",
+    "displayName": "Slide Tutorials: Any One Of",
     "kind": "gate",
     "gateType": "Or",
     "owner": "SLIDES",
@@ -35642,7 +36059,7 @@ const missionNodes = [
   {
     "id": "ROOFING::op0",
     "name": "ROOFING::op0",
-    "displayName": "Ceiling Running (Roofing) (AND Gate #0)",
+    "displayName": "Ceiling Run Tutorials: All Of (1)",
     "kind": "gate",
     "gateType": "And",
     "owner": "ROOFING",
@@ -35665,7 +36082,7 @@ const missionNodes = [
   {
     "id": "ROOFING::op1",
     "name": "ROOFING::op1",
-    "displayName": "Ceiling Running (Roofing) (AND Gate #1)",
+    "displayName": "Ceiling Run Tutorials: All Of (2)",
     "kind": "gate",
     "gateType": "And",
     "owner": "ROOFING",
@@ -35688,7 +36105,7 @@ const missionNodes = [
   {
     "id": "ROOFING::op2",
     "name": "ROOFING::op2",
-    "displayName": "Ceiling Running (Roofing) (AND Gate #2)",
+    "displayName": "Ceiling Run Tutorials: All Of (3)",
     "kind": "gate",
     "gateType": "And",
     "owner": "ROOFING",
@@ -35711,7 +36128,7 @@ const missionNodes = [
   {
     "id": "POLE::op0",
     "name": "POLE::op0",
-    "displayName": "Poles (OR Gate #0)",
+    "displayName": "Pole Tutorials: Any One Of",
     "kind": "gate",
     "gateType": "Or",
     "owner": "POLE",
@@ -35734,7 +36151,7 @@ const missionNodes = [
   {
     "id": "GRIPS::op0",
     "name": "GRIPS::op0",
-    "displayName": "Wall Grips & Grip Falls (AND Gate #0)",
+    "displayName": "Ring and Grip Fall Tutorials: All Of (1)",
     "kind": "gate",
     "gateType": "And",
     "owner": "GRIPS",
@@ -35757,7 +36174,7 @@ const missionNodes = [
   {
     "id": "GRIPS::op1",
     "name": "GRIPS::op1",
-    "displayName": "Wall Grips & Grip Falls (AND Gate #1)",
+    "displayName": "Ring and Grip Fall Tutorials: All Of (2)",
     "kind": "gate",
     "gateType": "And",
     "owner": "GRIPS",
@@ -35780,7 +36197,7 @@ const missionNodes = [
   {
     "id": "GRIPS::op2",
     "name": "GRIPS::op2",
-    "displayName": "Wall Grips & Grip Falls (AND Gate #2)",
+    "displayName": "Ring and Grip Fall Tutorials: All Of (3)",
     "kind": "gate",
     "gateType": "And",
     "owner": "GRIPS",
@@ -35803,7 +36220,7 @@ const missionNodes = [
   {
     "id": "FERTILEGROUND::op0",
     "name": "FERTILEGROUND::op0",
-    "displayName": "Fertile Grounds (OR Gate #0)",
+    "displayName": "Healing Tutorials: Any One Of",
     "kind": "gate",
     "gateType": "Or",
     "owner": "FERTILEGROUND",
@@ -35836,7 +36253,7 @@ const missionNodes = [
   {
     "id": "COLUMN::op0",
     "name": "COLUMN::op0",
-    "displayName": "Columns (AND Gate #0)",
+    "displayName": "Column Tutorials: All Of (1)",
     "kind": "gate",
     "gateType": "And",
     "owner": "COLUMN",
@@ -35864,7 +36281,7 @@ const missionNodes = [
   {
     "id": "COLUMN::op1",
     "name": "COLUMN::op1",
-    "displayName": "Columns (AND Gate #1)",
+    "displayName": "Column Tutorials: All Of (2)",
     "kind": "gate",
     "gateType": "And",
     "owner": "COLUMN",
@@ -35887,7 +36304,7 @@ const missionNodes = [
   {
     "id": "COLUMN::op2",
     "name": "COLUMN::op2",
-    "displayName": "Columns (AND Gate #2)",
+    "displayName": "Column Tutorials: All Of (3)",
     "kind": "gate",
     "gateType": "And",
     "owner": "COLUMN",
@@ -35910,7 +36327,7 @@ const missionNodes = [
   {
     "id": "COLUMN::op3",
     "name": "COLUMN::op3",
-    "displayName": "Columns (AND Gate #3)",
+    "displayName": "Column Tutorials: All Of (4)",
     "kind": "gate",
     "gateType": "And",
     "owner": "COLUMN",
@@ -35943,7 +36360,7 @@ const missionNodes = [
   {
     "id": "COLUMN::op4",
     "name": "COLUMN::op4",
-    "displayName": "Columns (AND Gate #4)",
+    "displayName": "Column Tutorials: All Of (5)",
     "kind": "gate",
     "gateType": "And",
     "owner": "COLUMN",
@@ -35976,7 +36393,7 @@ const missionNodes = [
   {
     "id": "AfterHealMap_CollectSparkles::op0",
     "name": "AfterHealMap_CollectSparkles::op0",
-    "displayName": "Post-Heal Map: Collect Light Seeds (AND Gate #0)",
+    "displayName": "After Healing: Collect Light Seeds Tutorials: All Of",
     "kind": "gate",
     "gateType": "And",
     "owner": "AfterHealMap_CollectSparkles",
@@ -36009,7 +36426,7 @@ const missionNodes = [
   {
     "id": "PUZZLES::op0",
     "name": "PUZZLES::op0",
-    "displayName": "Puzzles (AND Gate #0)",
+    "displayName": "Puzzle Hint Tutorials (Talk to Elika): All Of",
     "kind": "gate",
     "gateType": "And",
     "owner": "PUZZLES",
@@ -36037,7 +36454,7 @@ const missionNodes = [
   {
     "id": "AfterHealMap_SetDestination::op0",
     "name": "AfterHealMap_SetDestination::op0",
-    "displayName": "Post-Heal Map: Set Destination (AND Gate #0)",
+    "displayName": "After Healing: Set Destination Tutorials: All Of",
     "kind": "gate",
     "gateType": "And",
     "owner": "AfterHealMap_SetDestination",
@@ -36070,7 +36487,7 @@ const missionNodes = [
   {
     "id": "HC1::op0",
     "name": "HC1::op0",
-    "displayName": "Spire of Dreams (AND Gate #0)",
+    "displayName": "Spire of Dreams: All Of",
     "kind": "gate",
     "gateType": "And",
     "owner": "HC1",
@@ -36093,7 +36510,7 @@ const missionNodes = [
   {
     "id": "HC2::op0",
     "name": "HC2::op0",
-    "displayName": "Royal Gardens (OR Gate #0)",
+    "displayName": "Royal Gardens: Any One Of",
     "kind": "gate",
     "gateType": "Or",
     "owner": "HC2",
@@ -36116,7 +36533,7 @@ const missionNodes = [
   {
     "id": "RC1_Windmill::op0",
     "name": "RC1_Windmill::op0",
-    "displayName": "Windmills (AND Gate #0)",
+    "displayName": "Windmills: All Of",
     "kind": "gate",
     "gateType": "And",
     "owner": "RC1_Windmill",
@@ -36139,7 +36556,7 @@ const missionNodes = [
   {
     "id": "LR1_WarriorFight_Sequence::op0",
     "name": "LR1_WarriorFight_Sequence::op0",
-    "displayName": "LR 1 Warrior Fight Sequence (AND Gate #0)",
+    "displayName": "Tower of Ormazd: Warrior Fight: All Of",
     "kind": "gate",
     "gateType": "And",
     "owner": "LR1_WarriorFight_Sequence",
@@ -36162,7 +36579,7 @@ const missionNodes = [
   {
     "id": "RC4_SE_Objective Platform::op0",
     "name": "RC4_SE_Objective Platform::op0",
-    "displayName": "RC 4 SE Fertile Ground Platform (OR Gate #0)",
+    "displayName": "Marshalling Ground: Fertile Ground Platform Scenes: Any One Of (1)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "RC4_SE_Objective Platform",
@@ -36185,7 +36602,7 @@ const missionNodes = [
   {
     "id": "RC4_SE_Objective Platform::op1",
     "name": "RC4_SE_Objective Platform::op1",
-    "displayName": "RC 4 SE Fertile Ground Platform (OR Gate #1)",
+    "displayName": "Marshalling Ground: Fertile Ground Platform Scenes: Any One Of (2)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "RC4_SE_Objective Platform",
@@ -36208,7 +36625,7 @@ const missionNodes = [
   {
     "id": "DLC_07_Garden::op0",
     "name": "DLC_07_Garden::op0",
-    "displayName": "DLC 07: Garden (OR Gate #0)",
+    "displayName": "DLC 07: Garden: Any One Of (1)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "DLC_07_Garden",
@@ -36236,7 +36653,7 @@ const missionNodes = [
   {
     "id": "DLC_07_Garden::op1",
     "name": "DLC_07_Garden::op1",
-    "displayName": "DLC 07: Garden (OR Gate #1)",
+    "displayName": "DLC 07: Garden: Any One Of (2)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "DLC_07_Garden",
@@ -36264,7 +36681,7 @@ const missionNodes = [
   {
     "id": "DLC_Fresco_LDD_Manager::op0",
     "name": "DLC_Fresco_LDD_Manager::op0",
-    "displayName": "DLC: Fresco Manager (OR Gate #0)",
+    "displayName": "Epilogue DLC: Fresco Tracker: Any One Of (1)",
     "kind": "gate",
     "gateType": "Or",
     "owner": "DLC_Fresco_LDD_Manager",
@@ -36327,7 +36744,7 @@ const missionNodes = [
   {
     "id": "DLC_Fresco_LDD_Manager::op1",
     "name": "DLC_Fresco_LDD_Manager::op1",
-    "displayName": "DLC: Fresco Manager (AND Gate #1)",
+    "displayName": "Epilogue DLC: Fresco Tracker: All Of (2)",
     "kind": "gate",
     "gateType": "And",
     "owner": "DLC_Fresco_LDD_Manager",

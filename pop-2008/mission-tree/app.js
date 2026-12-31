@@ -1,274 +1,166 @@
-import missionNodes from "./data.js";
+import missionNodes from './data.js';
+import sceneLogic from './scene-logic.js';
+import { tidyLayout } from './tidy-layout.js';
 
-// Ensure cytoscape-dagre layout extension and cytoscape-svg are registered
-if (window.cytoscape) {
-    if (window.cytoscapeDagre) {
-        try { window.cytoscape.use(window.cytoscapeDagre); } catch (e) {}
-    }
-    if (window.cytoscapeSvg) {
-        try { window.cytoscape.use(window.cytoscapeSvg); } catch (e) {}
-    }
-}
+const $ = (id) => document.getElementById(id);
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const isMobile = () => window.innerWidth <= 768;
 
 // ---------------------------------------------------------------------------
-// Data Lookups
+// Data lookups
 // ---------------------------------------------------------------------------
-const nodeMap = new Map();
-const reverseDepsMap = new Map();
+const nodeMap = new Map(missionNodes.map(node => [node.id, node]));
 
-missionNodes.forEach(node => {
-    const id = node.id || node.name;
-    nodeMap.set(id, node);
-    if (node.name && node.name !== id) nodeMap.set(node.name, node);
-    reverseDepsMap.set(id, []);
-});
-
-missionNodes.forEach(node => {
-    const nodeId = node.id || node.name;
-    (node.requirements || []).forEach(req => {
-        if (reverseDepsMap.has(req.source)) {
-            reverseDepsMap.get(req.source).push({
-                dependentId: nodeId,
-                dependentName: nodeId,
-                inverted: req.inverted
-            });
-        }
-    });
-});
-
-const referencedAsSource = new Set();
-const cyContainer = document.getElementById('cy');
-const treeViewport = document.getElementById('treeViewport');
+const sceneOwners = new Map(); // scene name -> ids of the missions that hold it
+missionNodes.forEach(({ id, scenes = [] }) => scenes.forEach(({ sceneName }) => {
+    sceneOwners.set(sceneName, [...(sceneOwners.get(sceneName) || []), id]);
+}));
 
 function typeLabelFor(node) {
     if (node.kind === 'gate') return node.gateType === 'Or' ? 'OR Gate' : 'AND Gate';
-    return (node.type || '').replace('MissionItem', '');
+    return node.type.replace('MissionItem', '');
 }
 
 // ---------------------------------------------------------------------------
-// Critical Path Graph & Unlock Logic Graph Edges
+// Links the requirement ports do not show
+//
+// A mission can be unlocked and still wait for something that another mission's
+// scene does: send it a signal, launch it, raise its counter, start the fight
+// whose boss has to be beaten, or switch its trigger box on. Those links are in
+// the scenes (scene-logic.js), not in the requirements.
 // ---------------------------------------------------------------------------
-function criticalPathChildren(node) {
-    const out = [];
-    if (node.kind === 'item') {
-        (node.requirements || []).forEach(r => {
-            if (r.inverted) return; // stay-active / inverted condition, NOT a prerequisite
-            const target = nodeMap.get(r.source);
-            if (target) out.push({ target, tag: 'required', label: 'Prerequisite' });
-        });
-        const c = node.completion;
-        if (c && c.rule === 'internal-signal') {
-            const multi = c.triggers.length > 1;
-            c.triggers.forEach(name => {
-                const target = nodeMap.get(name);
-                if (target) out.push({
-                    target,
-                    tag: 'completes',
-                    label: multi ? `Completes this (1 of ${c.triggers.length})` : 'Completes this'
-                });
-            });
-        }
-    } else if (node.kind === 'gate') {
-        const multi = node.requirements.length > 1;
-        const isOr = node.gateType === 'Or';
-        node.requirements.forEach(r => {
-            if (r.inverted) return; // ignore inverted condition
-            const target = nodeMap.get(r.source);
-            if (target) out.push({
-                target,
-                tag: (isOr && multi) ? 'alternative' : 'required',
-                label: (isOr && multi) ? `Or input (1 of ${node.requirements.length})` : 'And input'
-            });
-        });
-    }
-    return out;
+const LINK_LABELS = {
+    signal: 'sends its signal',
+    launch: 'launches it',
+    counter: 'changes its counter',
+    fight: 'starts its fight',
+    box: 'switches its box on'
+};
+const driveLinks = []; // [{ source, target, kinds: Set, needed }]
+
+function addDriveLink(source, target, kind, needed) {
+    if (source === target || !nodeMap.has(source)) return;
+    let link = driveLinks.find(l => l.source === source && l.target === target);
+    if (!link) driveLinks.push(link = { source, target, kinds: new Set(), needed: false });
+    link.kinds.add(kind);
+    link.needed ||= needed;
 }
 
-// Nodes that participate in at least one CRITICAL-mode edge (as either end).
-// Needed because "connected" scope otherwise checks raw `requirements`
-// (inverted included), while critical mode drops inverted edges entirely --
-// a node whose only requirement is inverted (e.g. AcrobaticTutorials, which
-// requires ACT2 NOT completed) passes the generic connectivity check but
-// renders with zero edges in critical mode, looking like a stray island.
-const criticalConnectedIds = new Set();
-missionNodes.forEach(node => {
-    const children = criticalPathChildren(node);
-    if (children.length > 0) {
-        criticalConnectedIds.add(node.id || node.name);
-        children.forEach(c => criticalConnectedIds.add(c.target.id || c.target.name));
+// `needed` is false when something else can do the same job, or when the
+// condition is not one the scene has to pass.
+function collectDriveLinks(cond, missionId, needed) {
+    if (!cond || cond.not) return;
+    if (cond.all || cond.any) {
+        const oneOfMany = cond.any?.length > 1;
+        (cond.all || cond.any).forEach(c => collectDriveLinks(c, missionId, needed && !oneOfMany));
+        return;
     }
-});
+    const { from = [], startedBy = [], counter, boxes = [] } = cond;
+    const link = (sceneNames, kind, mustHave) => {
+        const owners = sceneNames.flatMap(name => sceneOwners.get(name) || []);
+        const ownScene = owners.includes(missionId);
+        owners.forEach(id => addDriveLink(id, missionId, kind, mustHave && !ownScene));
+    };
+    const namesOf = (senders, kind) => senders.filter(s => s.kind === kind).map(s => s.name);
+    const onlyScenes = from.every(s => s.kind === 'scene' || s.kind === 'launch');
+
+    link(namesOf(from, 'scene'), 'signal', needed && onlyScenes);
+    link(namesOf(from, 'launch'), 'launch', needed && onlyScenes);
+    link(namesOf(startedBy, 'scene'), 'fight', needed);
+    link((counter?.changedBy || []).map(c => c.scene), 'counter', needed);
+    boxes.flatMap(box => box.switched || []).filter(s => s.how !== 'off').forEach(s => {
+        if (s.by === 'mission') addDriveLink(s.name, missionId, 'box', false);
+        if (s.by === 'scene') link([s.name], 'box', false);
+    });
+}
+
+missionNodes.forEach(({ id, scenes = [] }) => scenes.forEach(({ sceneName }) => {
+    const { start, steps } = sceneLogic[sceneName];
+    collectDriveLinks(start, id, true);
+    steps.forEach(step => collectDriveLinks(step.if, id, step.do === 'wait'));
+}));
 
 // ---------------------------------------------------------------------------
-// Graph View (Cytoscape + Dagre - Zero Repetition, Multi In & Out)
+// Graph elements
 // ---------------------------------------------------------------------------
-let cy = null;
 let currentMode = 'critical'; // 'critical' | 'unlock'
-let currentScope = 'main';    // 'main' (POP0_ROOT upstream) by default
-function getUpstreamNodeIds(startId, mode) {
-    const visited = new Set();
-    const queue = [startId];
-    if (nodeMap.has(startId)) visited.add(startId);
+let currentScope = 'main';
 
-    while (queue.length > 0) {
-        const currId = queue.shift();
-        const node = nodeMap.get(currId);
-        if (!node) continue;
+// Any other scope is itself the id of a fertile ground.
+const SCOPE_ROOTS = { main: 'POP0_ROOT', all: 'POP0_ROOT', act1: 'ACT1', act2: 'ACT2', act3: 'ACT3', dlc: 'DLC_Root' };
+const scopeRoot = (scope) => SCOPE_ROOTS[scope] || scope;
 
-        if (mode === 'critical') {
-            if (node.kind === 'item') {
-                (node.requirements || []).forEach(r => {
-                    if (!r.inverted && nodeMap.has(r.source) && !visited.has(r.source)) {
-                        visited.add(r.source);
-                        queue.push(r.source);
-                    }
-                });
-                if (node.completion && node.completion.rule === 'internal-signal') {
-                    node.completion.triggers.forEach(t => {
-                        if (nodeMap.has(t) && !visited.has(t)) {
-                            visited.add(t);
-                            queue.push(t);
-                        }
-                    });
-                }
-            } else if (node.kind === 'gate') {
-                (node.requirements || []).forEach(r => {
-                    if (!r.inverted && nodeMap.has(r.source) && !visited.has(r.source)) {
-                        visited.add(r.source);
-                        queue.push(r.source);
-                    }
-                });
-            }
-        } else {
-            // Unlock Logic mode: all requirements
-            (node.requirements || []).forEach(r => {
-                if (nodeMap.has(r.source) && !visited.has(r.source)) {
-                    visited.add(r.source);
-                    queue.push(r.source);
-                }
-            });
-        }
+// Everything that points at a node in the graph: [{ source, edgeType }]
+function incomingEdges(node, mode) {
+    const { id, requirements, completion } = node;
+    // An inverted requirement keeps a mission active, it is not a prerequisite.
+    const prerequisites = requirements.filter(r => !r.inverted);
+    const edges = [];
+    if (mode === 'unlock') {
+        requirements.forEach(r => edges.push({ source: r.source, edgeType: r.inverted ? 'inverted' : 'direct' }));
+    } else {
+        const edgeType = node.gateType === 'Or' && requirements.length > 1 ? 'alternative' : 'required';
+        prerequisites.forEach(r => edges.push({ source: r.source, edgeType }));
+        completion.triggers?.forEach(source => edges.push({ source, edgeType: 'completes' }));
     }
-    return visited;
+    // Hidden links, where the mission cannot go on without the source and no
+    // requirement line already joins the two.
+    driveLinks
+        .filter(l => l.target === id && l.needed && !prerequisites.some(r => r.source === l.source))
+        .forEach(l => edges.push({ source: l.source, edgeType: 'drives' }));
+    return edges;
 }
 
-function filterNodesByScope(scope, mode) {
-    if (scope === 'all') return missionNodes;
-
-    let targetRoot = 'POP0_ROOT';
-    if (scope === 'act1') targetRoot = 'ACT1';
-    else if (scope === 'act2') targetRoot = 'ACT2';
-    else if (scope === 'act3') targetRoot = 'ACT3';
-    else if (scope === 'dlc') targetRoot = 'DLC_Root';
-    else if (scope === 'main' || scope === 'connected') targetRoot = 'POP0_ROOT';
-    else if (nodeMap.has(scope)) targetRoot = scope; // Fertile Ground level or specific node
-
-    const allowedIds = getUpstreamNodeIds(targetRoot, mode);
-    return missionNodes.filter(node => allowedIds.has(node.id || node.name));
+function upstreamIds(rootId, mode) {
+    const ids = new Set([rootId]);
+    // The loop also visits the ids that are added on the way.
+    for (const id of ids) incomingEdges(nodeMap.get(id), mode).forEach(e => ids.add(e.source));
+    return ids;
 }
 
 function getGraphElements(mode, scope) {
-    const nodes = filterNodesByScope(scope, mode);
-    const visibleIds = new Set(nodes.map(n => n.id || n.name));
-    const elements = [];
-
-    // Add unique nodes (each node exists EXACTLY once)
-    nodes.forEach(node => {
-        const id = node.id || node.name;
-        elements.push({
+    const visibleIds = scope === 'all' ? nodeMap : upstreamIds(scopeRoot(scope), mode);
+    const nodes = missionNodes.filter(node => visibleIds.has(node.id));
+    return [
+        ...nodes.map(({ id, kind, type, displayName }) => ({
             group: 'nodes',
+            grabbable: false, // only the selected node can be dragged
             data: {
-                id: id,
-                label: node.displayName || id,
-                subLabel: id,
-                kind: node.kind,
-                type: node.type,
-                gateType: node.gateType,
-                owner: node.owner
+                id,
+                kind,
+                type,
+                // Area on the first line, so that a long one never pushes the
+                // part that matters out of the box.
+                label: displayName.replace(': ', ':\n'),
+                shortLabel: displayName.replace(/^[^:]*: /, '')
             }
-        });
-    });
-
-    // Add connecting edges based on mode
-    if (mode === 'critical') {
-        nodes.forEach(node => {
-            const targetId = node.id || node.name;
-
-            if (node.kind === 'item') {
-                // Direct prerequisites only (inverted conditions are excluded)
-                (node.requirements || []).forEach((r, idx) => {
-                    if (r.inverted) return; // stay-active condition, not a prerequisite
-                    if (!visibleIds.has(r.source)) return;
-                    elements.push({
-                        group: 'edges',
-                        data: {
-                            id: `cp_req_${r.source}_${targetId}_${idx}`,
-                            source: r.source,
-                            target: targetId,
-                            edgeType: 'required'
-                        },
-                        classes: 'edge-required'
-                    });
-                });
-
-                // Completed by internal signals (e.g. ACT3 to POP0_ROOT) -> connected by a purple line
-                const c = node.completion;
-                if (c && c.rule === 'internal-signal') {
-                    c.triggers.forEach((triggerId, idx) => {
-                        if (!visibleIds.has(triggerId)) return;
-                        elements.push({
-                            group: 'edges',
-                            data: {
-                                id: `cp_comp_${triggerId}_${targetId}_${idx}`,
-                                source: triggerId,
-                                target: targetId,
-                                edgeType: 'completes'
-                            },
-                            classes: 'edge-completes'
-                        });
-                    });
-                }
-            } else if (node.kind === 'gate') {
-                const isOr = node.gateType === 'Or';
-                const multi = node.requirements.length > 1;
-                node.requirements.forEach((r, idx) => {
-                    if (r.inverted) return; // stay-active condition, not a prerequisite
-                    if (!visibleIds.has(r.source)) return;
-                    elements.push({
-                        group: 'edges',
-                        data: {
-                            id: `cp_gate_${r.source}_${targetId}_${idx}`,
-                            source: r.source,
-                            target: targetId,
-                            edgeType: (isOr && multi) ? 'alternative' : 'required'
-                        },
-                        classes: (isOr && multi) ? 'edge-alternative' : 'edge-required'
-                    });
-                });
-            }
-        });
-    } else {
-        // Unlock Logic mode: all requirements
-        nodes.forEach(node => {
-            const targetId = node.id || node.name;
-            (node.requirements || []).forEach((r, idx) => {
-                if (!visibleIds.has(r.source)) return;
-                elements.push({
-                    group: 'edges',
-                    data: {
-                        id: `ul_${r.source}_${targetId}_${idx}`,
-                        source: r.source,
-                        target: targetId,
-                        edgeType: r.inverted ? 'inverted' : 'direct'
-                    },
-                    classes: r.inverted ? 'edge-inverted' : 'edge-direct'
-                });
-            });
-        });
-    }
-
-    return elements;
+        })),
+        ...nodes.flatMap(node => incomingEdges(node, mode).map(({ source, edgeType }, i) => ({
+            group: 'edges',
+            data: { id: `${source}>${node.id}#${i}`, source, target: node.id, edgeType }
+        })))
+    ];
 }
+
+// ---------------------------------------------------------------------------
+// Graph style
+//
+// Cytoscape draws to a canvas, so it cannot read the page's CSS variables: the
+// colours here repeat the --accent-* ones in styles.css. Selection colours
+// (white, cyan, orange) are not used for any node or edge type.
+// ---------------------------------------------------------------------------
+const nodeColors = (selector, border, background) => ({
+    selector: `node[${selector}]`,
+    style: { 'border-color': border, 'border-width': 2.5, 'background-color': background }
+});
+const edgeColors = (edgeType, color, extra) => ({
+    selector: `edge[edgeType = "${edgeType}"]`,
+    style: { 'line-color': color, 'target-arrow-color': color, ...extra }
+});
+const selectionBorder = (relation, color, width, zIndex) => ({
+    selector: `node.highlight-${relation}`,
+    style: { 'border-color': color, 'border-width': width, 'z-index': zIndex }
+});
 
 const cyStyle = [
     {
@@ -278,9 +170,6 @@ const cyStyle = [
             'width': 'label',
             'height': '44px',
             'padding': '14px',
-            'background-color': '#182234',
-            'border-width': 2,
-            'border-color': '#475569',
             'label': 'data(label)',
             'color': '#f8fafc',
             'font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -288,45 +177,17 @@ const cyStyle = [
             'font-weight': 600,
             'text-valign': 'center',
             'text-halign': 'center',
-            'text-max-width': '260px',
-            'text-wrap': 'ellipsis',
+            'text-max-width': '300px',
+            'text-wrap': 'wrap',
             'z-index': 20,
             'transition-property': 'background-color, border-color, opacity, border-width',
             'transition-duration': '0.15s'
         }
     },
-    {
-        selector: 'node[type = "MissionItemList"]',
-        style: {
-            'border-color': '#c084fc',
-            'border-width': 2.5,
-            'background-color': '#281745'
-        }
-    },
-    {
-        selector: 'node[type = "MissionItemSceneSequencer"]',
-        style: {
-            'border-color': '#38bdf8',
-            'border-width': 2.5,
-            'background-color': '#0d2847'
-        }
-    },
-    {
-        selector: 'node[type = "MissionItemFertileGround"]',
-        style: {
-            'border-color': '#34d399',
-            'border-width': 2.5,
-            'background-color': '#092e20'
-        }
-    },
-    {
-        selector: 'node[type = "DLCMissionAddon"]',
-        style: {
-            'border-color': '#fb7185',
-            'border-width': 2.5,
-            'background-color': '#3b121e'
-        }
-    },
+    nodeColors('type = "MissionItemList"', '#c084fc', '#281745'),
+    nodeColors('type = "MissionItemSceneSequencer"', '#38bdf8', '#0d2847'),
+    nodeColors('type = "MissionItemFertileGround"', '#34d399', '#092e20'),
+    nodeColors('type = "DLCMissionAddon"', '#fb7185', '#3b121e'),
     {
         selector: 'node[kind = "gate"]',
         style: {
@@ -346,572 +207,69 @@ const cyStyle = [
             'curve-style': 'bezier',
             'target-arrow-shape': 'triangle',
             'arrow-scale': 1.1,
-            'line-color': '#475569',
-            'target-arrow-color': '#475569',
             'opacity': 0.7,
             'z-index': 1,
             'transition-property': 'line-color, target-arrow-color, width, opacity',
             'transition-duration': '0.15s'
         }
     },
-    {
-        selector: 'edge.edge-required, edge.edge-direct',
-        style: {
-            'line-color': '#34d399',
-            'target-arrow-color': '#34d399'
-        }
-    },
-    {
-        selector: 'edge.edge-alternative',
-        style: {
-            'line-color': '#fbbf24',
-            'target-arrow-color': '#fbbf24',
-            'line-style': 'dashed'
-        }
-    },
-    {
-        selector: 'edge.edge-completes',
-        style: {
-            'line-color': '#c084fc',
-            'target-arrow-color': '#c084fc',
-            'width': 2.5
-        }
-    },
-    {
-        selector: 'edge.edge-inverted',
-        style: {
-            'line-color': '#ef4444',
-            'target-arrow-color': '#ef4444',
-            'line-style': 'dashed',
-            'width': 2.5
-        }
-    },
-    {
-        selector: 'edge.edge-hidden',
-        style: {
-            'display': 'none'
-        }
-    },
+    edgeColors('required', '#34d399'),
+    edgeColors('direct', '#34d399'),
+    edgeColors('alternative', '#fbbf24', { 'line-style': 'dashed' }),
+    edgeColors('completes', '#c084fc'),
+    edgeColors('drives', '#f472b6', { 'line-style': 'dotted', 'width': 3 }),
+    edgeColors('inverted', '#ef4444', { 'line-style': 'dashed' }),
+    { selector: 'edge.edge-hidden', style: { 'display': 'none' } },
 
-    // ------------------------------------------------------------------
-    // Selection highlighting
-    //
-    // Colors below are intentionally literal hex, matching styles.css's
-    // --accent-cyan/--accent-orange/--accent-white/--accent-rose one for
-    // one -- Cytoscape's style engine renders to canvas, not through the
-    // page's CSS cascade, so var(--...) isn't resolvable here. Keep these
-    // two in sync by hand if either changes.
-    //
-    // Node TYPE color (above) and EDGE TYPE color (above) are a separate
-    // visual channel from SELECTION STATE -- so selection state uses its
-    // own palette that doesn't reuse any type/edge hue, or the two
-    // meanings collide on screen (a highlighted FertileGround node and a
-    // highlighted "incoming" node looked identical when both used green,
-    // same for List/"outgoing" both using purple, and Sequencer/"focus"
-    // both using blue). Selection state here is always white/cyan/orange,
-    // which appear nowhere else in this stylesheet:
-    //   focus (the selected node itself)         -> white
-    //   incoming (upstream of selection)          -> cyan
-    //   outgoing (downstream of selection)        -> orange
-    // Edges keep their OWN type color when highlighted (just thicker),
-    // since an edge's type (required/alternative/completes/inverted) is
-    // what the person is actually trying to trace -- it should never
-    // switch color just because of which side of the selection it's on.
-    // ------------------------------------------------------------------
-    {
-        selector: 'node.highlight-focus',
-        style: {
-            'border-color': '#f8fafc',
-            'border-width': 4,
-            'shadow-blur': 18,
-            'shadow-color': '#f8fafc',
-            'shadow-opacity': 0.9,
-            'z-index': 100
-        }
-    },
-    {
-        selector: 'node.highlight-incoming',
-        style: {
-            'border-color': '#22d3ee',
-            'border-width': 3,
-            'shadow-blur': 12,
-            'shadow-color': '#22d3ee',
-            'shadow-opacity': 0.75,
-            'z-index': 90
-        }
-    },
-    {
-        selector: 'node.highlight-outgoing',
-        style: {
-            'border-color': '#fb923c',
-            'border-width': 3,
-            'shadow-blur': 12,
-            'shadow-color': '#fb923c',
-            'shadow-opacity': 0.75,
-            'z-index': 90
-        }
-    },
-    // Every edge class gets its own highlight-combo rule so it keeps its
-    // own type color (just thicker + raised z-index) instead of falling
-    // through to a generic color that would misrepresent its type.
-    {
-        selector: 'edge.edge-required.highlight-incoming, edge.edge-required.highlight-outgoing, edge.edge-direct.highlight-incoming, edge.edge-direct.highlight-outgoing',
-        style: { 'width': 4, 'z-index': 999, 'opacity': 1 }
-    },
-    {
-        selector: 'edge.edge-alternative.highlight-incoming, edge.edge-alternative.highlight-outgoing',
-        style: { 'width': 3.5, 'z-index': 999, 'opacity': 1 }
-    },
-    {
-        selector: 'edge.edge-completes.highlight-incoming, edge.edge-completes.highlight-outgoing',
-        style: { 'width': 4, 'z-index': 999, 'opacity': 1 }
-    },
-    {
-        selector: 'edge.edge-inverted.highlight-incoming, edge.edge-inverted.highlight-outgoing',
-        style: { 'width': 4, 'z-index': 999, 'opacity': 1 }
-    },
-    // Defensive fallback only -- every edge class actually in use above has
-    // its own rule now, so this should never be the one that fires. Kept
-    // neutral (not a type/edge hue) in case a future edge class is added
-    // without its own combo rule.
+    selectionBorder('focus', '#f8fafc', 4, 100),
+    selectionBorder('incoming', '#22d3ee', 3, 90),
+    selectionBorder('outgoing', '#fb923c', 3, 90),
     {
         selector: 'edge.highlight-incoming, edge.highlight-outgoing',
-        style: {
-            'width': 4,
-            'line-color': '#f8fafc',
-            'target-arrow-color': '#f8fafc',
-            'z-index': 999,
-            'opacity': 1
-        }
+        style: { 'width': 4, 'line-color': '#f8fafc', 'target-arrow-color': '#f8fafc', 'z-index': 999, 'opacity': 1 }
     },
-    {
-        selector: 'node.dimmed',
-        style: {
-            'opacity': 0.35,
-            'z-index': 5
-        }
-    },
-    {
-        selector: 'edge.dimmed',
-        style: {
-            'opacity': 0.12,
-            'z-index': 0
-        }
-    }
+    { selector: 'node.dimmed', style: { 'opacity': 0.35, 'z-index': 5 } },
+    { selector: 'edge.dimmed', style: { 'opacity': 0.12, 'z-index': 0 } }
 ];
 
-// Only the currently-selected node should be draggable -- everything else
-// is ungrabified by default (see renderGraph) and stays that way until it
-// becomes the selection. We track the one grabbable node so we can revert
-// it when selection moves elsewhere.
-let grabbableNode = null;
-
 // ---------------------------------------------------------------------------
-// Offscreen indicators
-//
-// A selected node's highlighted neighborhood can run well outside the
-// current viewport -- some nodes have up to ~27 connections in Unlock
-// Logic mode -- so hunting for them by dragging doesn't scale. Every
-// highlighted node currently outside the visible canvas gets a small arrow
-// pinned to the nearest edge, pointing toward it and colored to match its
-// relationship (see the selection-state legend). Clicking one fits the
-// view to show the selected node and that target together.
+// Graph view
 // ---------------------------------------------------------------------------
-let offscreenOverlay = null;
-let highlightedForIndicators = []; // [{ node: cyNode, relation: 'focus'|'incoming'|'outgoing' }]
+const cy = cytoscape({ container: $('cy'), style: cyStyle, wheelSensitivity: 0.25, minZoom: 0.02, maxZoom: 3.5 });
 
-const OFFSCREEN_EDGE_INSET = 12;  // px from the container edge
-const OFFSCREEN_MAX_SHOWN = 9;    // individual arrows before collapsing into "+N more"
+cy.on('tap', (evt) => {
+    if (evt.target === cy) clearHighlighting();
+    else if (evt.target.isNode()) selectNode(evt.target.id(), false);
+});
 
-// Indicators sharing an edge get pushed apart along it if they'd overlap.
-// If no indicators overlap, they remain exactly at their calculated connector line intersections.
-function declutterIndicators(list, w, h) {
-    const VERT_GAP = 32;
-    const HORIZ_GAP = 120;
-    const padY = 24;
-    const padX = 85;
+// Cytoscape draws on one canvas, so the cursor has to follow its events.
+const setCursor = (cursor) => { cy.container().style.cursor = cursor; };
+setCursor('grab');
+cy.on('mouseover', 'node', (evt) => setCursor(evt.target.grabbable() ? 'grab' : 'pointer'));
+cy.on('mouseout free', 'node', () => setCursor('grab'));
+cy.on('grab', 'node', () => setCursor('grabbing'));
+cy.on('mousedown mouseup', (evt) => {
+    if (evt.target === cy) setCursor(evt.type === 'mousedown' ? 'grabbing' : 'grab');
+});
 
-    ['left', 'right'].forEach(edge => {
-        const col = list.filter(i => i.edge === edge).sort((a, b) => a.screenY - b.screenY);
-        if (col.length <= 1) return;
-        let overlap = false;
-        for (let i = 1; i < col.length; i++) {
-            if (col[i].screenY - col[i - 1].screenY < VERT_GAP) {
-                overlap = true;
-                break;
-            }
-        }
-        if (!overlap) return;
-
-        for (let i = 1; i < col.length; i++) {
-            if (col[i].screenY - col[i - 1].screenY < VERT_GAP) {
-                col[i].screenY = col[i - 1].screenY + VERT_GAP;
-            }
-        }
-        const overflowBottom = col[col.length - 1].screenY - (h - padY);
-        if (overflowBottom > 0) {
-            for (let i = col.length - 1; i >= 0; i--) {
-                col[i].screenY -= overflowBottom;
-            }
-            for (let i = 0; i < col.length; i++) {
-                if (col[i].screenY < padY + i * VERT_GAP) {
-                    col[i].screenY = padY + i * VERT_GAP;
-                }
-            }
-        }
-    });
-
-    ['top', 'bottom'].forEach(edge => {
-        const row = list.filter(i => i.edge === edge).sort((a, b) => a.screenX - b.screenX);
-        if (row.length <= 1) return;
-        let overlap = false;
-        for (let i = 1; i < row.length; i++) {
-            if (row[i].screenX - row[i - 1].screenX < HORIZ_GAP) {
-                overlap = true;
-                break;
-            }
-        }
-        if (!overlap) return;
-
-        for (let i = 1; i < row.length; i++) {
-            if (row[i].screenX - row[i - 1].screenX < HORIZ_GAP) {
-                row[i].screenX = row[i - 1].screenX + HORIZ_GAP;
-            }
-        }
-        const overflowRight = row[row.length - 1].screenX - (w - padX);
-        if (overflowRight > 0) {
-            for (let i = row.length - 1; i >= 0; i--) {
-                row[i].screenX -= overflowRight;
-            }
-            for (let i = 0; i < row.length; i++) {
-                if (row[i].screenX < padX + i * HORIZ_GAP) {
-                    row[i].screenX = padX + i * HORIZ_GAP;
-                }
-            }
-        }
-    });
-}
-
-function updateOffscreenIndicators() {
-    if (!cy || !offscreenOverlay) return;
-    offscreenOverlay.innerHTML = '';
-    if (!highlightedForIndicators.length) return;
-
-    const w = cy.width();
-    const h = cy.height();
-    if (w <= 0 || h <= 0) return;
-
-    const minX = OFFSCREEN_EDGE_INSET;
-    const maxX = w - OFFSCREEN_EDGE_INSET;
-    const minY = OFFSCREEN_EDGE_INSET;
-    const maxY = h - OFFSCREEN_EDGE_INSET;
-    const cxp = w / 2;
-    const cyp = h / 2;
-
-    const focusEntry = highlightedForIndicators.find(h => h.relation === 'focus');
-    const focusNode = focusEntry ? focusEntry.node : null;
-    let focusPos = null;
-    let isFocusOnScreen = false;
-    if (focusNode) {
-        focusPos = focusNode.renderedPosition();
-        isFocusOnScreen = focusPos.x >= 0 && focusPos.x <= w && focusPos.y >= 0 && focusPos.y <= h;
-    }
-
-    const offscreen = [];
-    highlightedForIndicators.forEach(({ node, relation }) => {
-        const pos = node.renderedPosition();
-        // Node is already visible inside canvas viewport
-        if (pos.x >= 0 && pos.x <= w && pos.y >= 0 && pos.y <= h) return;
-
-        // Cast ray from focus node along connector line if focus node is on screen,
-        // otherwise cast ray from viewport center towards offscreen target.
-        let originX, originY;
-        if (relation !== 'focus' && isFocusOnScreen && focusPos) {
-            originX = Math.max(minX, Math.min(maxX, focusPos.x));
-            originY = Math.max(minY, Math.min(maxY, focusPos.y));
-        } else {
-            originX = cxp;
-            originY = cyp;
-        }
-
-        const dx = pos.x - originX;
-        const dy = pos.y - originY;
-        if (dx === 0 && dy === 0) return;
-
-        let tX = Infinity;
-        if (dx > 0) tX = (maxX - originX) / dx;
-        else if (dx < 0) tX = (minX - originX) / dx;
-
-        let tY = Infinity;
-        if (dy > 0) tY = (maxY - originY) / dy;
-        else if (dy < 0) tY = (minY - originY) / dy;
-
-        const t = Math.min(tX, tY);
-        let screenX, screenY, edge;
-        if (t === tX) {
-            edge = dx > 0 ? 'right' : 'left';
-            screenX = dx > 0 ? maxX : minX;
-            screenY = Math.max(minY, Math.min(maxY, originY + t * dy));
-        } else {
-            edge = dy > 0 ? 'bottom' : 'top';
-            screenX = Math.max(minX, Math.min(maxX, originX + t * dx));
-            screenY = dy > 0 ? maxY : minY;
-        }
-
-        // Clamp coordinates away from extreme container corners to prevent badge clipping
-        if (edge === 'left' || edge === 'right') {
-            screenY = Math.max(20, Math.min(h - 20, screenY));
-        } else {
-            screenX = Math.max(90, Math.min(w - 90, screenX));
-        }
-
-        offscreen.push({
-            node,
-            relation,
-            dist: Math.hypot(pos.x - (focusPos ? focusPos.x : cxp), pos.y - (focusPos ? focusPos.y : cyp)),
-            screenX,
-            screenY,
-            edge,
-            angle: Math.atan2(dy, dx) * 180 / Math.PI
-        });
-    });
-    if (!offscreen.length) return;
-
-    // Closest-first: the nodes nearest the viewport are shown first
-    offscreen.sort((a, b) => a.dist - b.dist);
-    const shown = offscreen.slice(0, OFFSCREEN_MAX_SHOWN);
-    const overflow = offscreen.slice(OFFSCREEN_MAX_SHOWN);
-    declutterIndicators(shown, w, h);
-
-    shown.forEach(ind => {
-        const el = document.createElement('div');
-        el.className = `offscreen-indicator offscreen-${ind.relation} offscreen-edge-${ind.edge}`;
-        el.style.left = `${ind.screenX}px`;
-        el.style.top = `${ind.screenY}px`;
-        el.title = ind.node.data('label') || ind.node.id();
-        el.innerHTML = `<span class="offscreen-arrow" style="--arrow-angle:${ind.angle}deg;"></span><span class="offscreen-label">${ind.node.data('label') || ind.node.id()}</span>`;
-        el.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectNode(ind.node.id(), true, true, false);
-        });
-        offscreenOverlay.appendChild(el);
-    });
-
-    if (overflow.length > 0) {
-        const el = document.createElement('div');
-        el.className = 'offscreen-indicator offscreen-more';
-        el.style.left = `${w - OFFSCREEN_EDGE_INSET}px`;
-        el.style.top = `${h - OFFSCREEN_EDGE_INSET}px`;
-        el.title = `${overflow.length} more offscreen -- click to fit all`;
-        el.innerText = `+${overflow.length}`;
-        el.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const all = highlightedForIndicators.reduce((col, h) => col.union(h.node), cy.collection());
-            cy.stop();
-            cy.animate({ fit: { eles: all, padding: 60 } }, { duration: 300 });
-        });
-        offscreenOverlay.appendChild(el);
-    }
-}
-
-function highlightNodeNeighborhood(cyNode) {
-    if (!cy) return;
-    // Declared outside the batch() callback -- used again afterward to
-    // build the offscreen-indicator list, so they can't be block-scoped
-    // to just that callback.
-    const inEdges = cyNode.incomers('edge');
-    const inNodes = cyNode.incomers('node');
-    const outEdges = cyNode.outgoers('edge');
-    const outNodes = cyNode.outgoers('node');
-
-    cy.batch(() => {
-        cy.elements().removeClass('highlight-focus highlight-incoming highlight-outgoing dimmed');
-
-        const connected = cyNode.union(inEdges).union(inNodes).union(outEdges).union(outNodes);
-        const other = cy.elements().difference(connected);
-
-        other.addClass('dimmed');
-        cyNode.addClass('highlight-focus');
-        inEdges.addClass('highlight-incoming');
-        inNodes.addClass('highlight-incoming');
-        outEdges.addClass('highlight-outgoing');
-        outNodes.addClass('highlight-outgoing');
-
-        if (grabbableNode && grabbableNode.id() !== cyNode.id()) grabbableNode.ungrabify();
-        cyNode.grabify();
-        grabbableNode = cyNode;
-    });
-
-    highlightedForIndicators = [{ node: cyNode, relation: 'focus' }];
-    inNodes.forEach(n => highlightedForIndicators.push({ node: n, relation: 'incoming' }));
-    outNodes.forEach(n => highlightedForIndicators.push({ node: n, relation: 'outgoing' }));
-    updateOffscreenIndicators();
-}
-
-function clearHighlighting() {
-    if (!cy) return;
-    cy.batch(() => {
-        cy.elements().removeClass('highlight-focus highlight-incoming highlight-outgoing dimmed');
-        if (grabbableNode) { grabbableNode.ungrabify(); grabbableNode = null; }
-    });
-    highlightedForIndicators = [];
-    updateOffscreenIndicators();
-}
-
-// ---------------------------------------------------------------------------
-// Layout caching
-//
-// dagre.layout() is the dominant cost of a graph redraw -- timed directly
-// against this project's data via plain Node (no browser needed, dagre has
-// no DOM dependency): ~840ms for the full 816-node "All Missions" scope vs
-// ~37ms for the ~50-node POP0_ROOT critical-path subgraph. Recomputing that
-// on every mode/scope switch is the main reason switching feels slow.
-//
-// Since the data is static for the life of the page, every (mode, scope)
-// pair's layout only needs to be computed once. We cache the resulting node
-// positions and, on a repeat visit to an already-seen combination, skip
-// dagre entirely and just restore the cached positions. We also stop
-// destroying and recreating the whole cytoscape instance on every redraw --
-// that rebinds event listeners and reinitializes the renderer for no
-// reason when only the element set is changing.
-// ---------------------------------------------------------------------------
-const layoutCache = new Map(); // `${mode}::${scope}` -> { elements, positions: Map<id,{x,y}> }
-
-function ensureCyInstance() {
-    if (cy) return;
-    cy = cytoscape({
-        container: cyContainer,
-        elements: [],
-        style: cyStyle,
-        wheelSensitivity: 0.25,
-        minZoom: 0.02,
-        maxZoom: 3.5
-    });
-
-    cy.on('tap', 'node', (evt) => {
-        selectNode(evt.target.id(), false, true);
-    });
-    cy.on('tap', (evt) => {
-        if (evt.target === cy) clearHighlighting();
-    });
-
-    // Cursor feedback: Cytoscape's own stylesheet has no real "cursor"
-    // property (the canvas is one DOM element, so per-shape CSS cursors
-    // aren't a thing) -- it has to be driven by hand from interaction
-    // events. 'grab' over the only-draggable (selected) node or empty
-    // canvas (pannable), 'pointer' over any other node (click to select),
-    // 'grabbing' while actually dragging or panning.
-    cyContainer.style.cursor = 'grab';
-    cy.on('mouseover', 'node', (evt) => {
-        cyContainer.style.cursor = evt.target.grabbable() ? 'grab' : 'pointer';
-    });
-    cy.on('mouseout', 'node', () => {
-        cyContainer.style.cursor = 'grab';
-    });
-    cy.on('grab', 'node', () => {
-        cyContainer.style.cursor = 'grabbing';
-    });
-    cy.on('free', 'node', () => {
-        cyContainer.style.cursor = 'grab';
-    });
-    cy.on('mousedown', (evt) => {
-        if (evt.target === cy) cyContainer.style.cursor = 'grabbing';
-    });
-    cy.on('mouseup', (evt) => {
-        if (evt.target === cy) cyContainer.style.cursor = 'grab';
-    });
-
-    offscreenOverlay = document.createElement('div');
-    offscreenOverlay.id = 'offscreenOverlay';
-    offscreenOverlay.className = 'offscreen-overlay';
-    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick'].forEach(evtName => {
-        offscreenOverlay.addEventListener(evtName, (e) => {
-            e.stopPropagation();
-        });
-    });
-    cyContainer.appendChild(offscreenOverlay);
-
-    // Pan, zoom, and container resize can all change which highlighted
-    // nodes are currently offscreen -- 'viewport' covers pan+zoom, and a
-    // window resize needs cy.resize() first so cy.width()/height() reflect
-    // the new container size before recomputing. Dragging or repositioning
-    // nodes also adjusts their rendered positions relative to the screen.
-    cy.on('viewport', updateOffscreenIndicators);
-    cy.on('drag position', 'node', updateOffscreenIndicators);
-    window.addEventListener('resize', () => {
-        cy.resize();
-        updateOffscreenIndicators();
-    });
-}
-
-function centerAndSelectRoot(elements) {
-    let targetRootId = 'POP0_ROOT';
-    if (currentScope === 'act1') targetRootId = 'ACT1';
-    else if (currentScope === 'act2') targetRootId = 'ACT2';
-    else if (currentScope === 'act3') targetRootId = 'ACT3';
-    else if (currentScope === 'dlc') targetRootId = 'DLC_Root';
-    else if (nodeMap.has(currentScope)) targetRootId = currentScope;
-
-    let rootNode = cy.getElementById(targetRootId);
-    if (!rootNode || rootNode.length === 0) {
-        rootNode = cy.getElementById('POP0_ROOT');
-    }
-    if (!rootNode || rootNode.length === 0) {
-        if (elements.length > 0) rootNode = cy.getElementById(elements[0].data.id);
-    }
-    if (rootNode && rootNode.length > 0) {
-        cy.zoom(0.85);
-        cy.center(rootNode);
-        selectNode(rootNode.id(), false, false);
-    } else if (elements.length > 0) {
-        cy.fit(undefined, 40);
-    }
-}
+const layoutCache = new Map(); // `${mode}::${scope}` -> elements with their positions
 
 function renderGraph() {
     const key = `${currentMode}::${currentScope}`;
     const cached = layoutCache.get(key);
-    const elements = cached ? cached.elements : getGraphElements(currentMode, currentScope);
-
-    ensureCyInstance();
-    // The old elements (including whichever one was grabbable, and whatever
-    // was tracked for offscreen indicators) are about to be removed, so
-    // those references are no longer valid.
-    grabbableNode = null;
-    highlightedForIndicators = [];
-    if (offscreenOverlay) offscreenOverlay.innerHTML = '';
-
+    clearHighlighting();
     cy.batch(() => {
-        cy.elements().remove();
-        if (cached) {
-            // Reapply remembered positions directly -- no layout pass needed.
-            cy.add(elements.map(el => el.group === 'nodes'
-                ? { ...el, position: cached.positions.get(el.data.id) || { x: 0, y: 0 } }
-                : el));
-        } else {
-            cy.add(elements);
-        }
-        // Only the selected node should ever be draggable (see
-        // highlightNodeNeighborhood) -- everything starts locked.
-        cy.nodes().ungrabify();
+        // Edges first: removing an edge can restyle the nodes at its ends, and
+        // cytoscape throws (leaving an empty graph) if those are gone already.
+        cy.edges().remove();
+        cy.nodes().remove();
+        cy.add(cached || getGraphElements(currentMode, currentScope));
     });
 
     if (!cached) {
-        // rankDir: 'BT' -- edges run prerequisite -> thing it unlocks, and
-        // POP0_ROOT (and every scope's own root) has no outgoing edges in
-        // this graph, so BT is what places it at rank 0 = the top, with
-        // arrows reading upward into it. (Confirmed directly against dagre:
-        // for a single connected component this puts the root's y exactly
-        // at the minimum y in the layout; TB puts it at the maximum
-        // instead.) nodeDimensionsIncludeLabels is required for dagre to
-        // size ranks against each node's actual label-fitted width -- the
-        // 'width':'label' style otherwise causes dagre to assume a tiny
-        // placeholder box and under-space same-rank nodes, which is a large
-        // part of what reads as "too many crossings" once labels overlap.
-        const hasDagre = cytoscape('layout', 'dagre') !== undefined;
-        const layoutConfig = hasDagre ? {
+        cy.layout({
             name: 'dagre',
-            rankDir: 'BT',
+            rankDir: 'BT', // edges run from a prerequisite to what it unlocks, so the root ends up on top
             nodeSep: 75,
             rankSep: 115,
             edgeSep: 25,
@@ -920,748 +278,651 @@ function renderGraph() {
             edgeWeight: (edge) => edge.data('edgeType') === 'inverted' ? 1 : 4,
             padding: 40,
             spacingFactor: 1.1,
-            nodeDimensionsIncludeLabels: true
-        } : {
-            name: 'breadthfirst',
-            directed: true,
-            padding: 40,
-            spacingFactor: 1.3
-        };
-
-        cy.layout(layoutConfig).run();
-
-        const positions = new Map();
-        cy.nodes().forEach(n => positions.set(n.id(), { x: n.position('x'), y: n.position('y') }));
-        layoutCache.set(key, { elements, positions });
+            nodeDimensionsIncludeLabels: true // otherwise dagre spaces the nodes as if they were tiny
+        }).run();
+        tidyNodePositions();
+        layoutCache.set(key, cy.elements().jsons());
     }
 
     syncInvertedEdgesVisibility();
-    centerAndSelectRoot(elements);
+    const root = cy.getElementById(scopeRoot(currentScope));
+    cy.zoom(0.85);
+    cy.center(root);
+    selectNode(root.id(), false, false);
+}
+
+// dagre leaves loosely attached nodes far to the side, see tidy-layout.js.
+// "All Missions" gets fewer passes: the first ones do most of the work, and
+// there each pass takes a noticeable fraction of a second.
+function tidyNodePositions() {
+    const nodes = cy.nodes().toArray();
+    const index = new Map(nodes.map((n, i) => [n.id(), i]));
+    const boxes = nodes.map(n => ({ ...n.position(), w: n.outerWidth(), h: n.outerHeight() }));
+    const edges = cy.edges().map(e => ({ s: index.get(e.data('source')), t: index.get(e.data('target')) }));
+    tidyLayout(boxes, edges, nodes.length > 300 ? 2 : 12);
+    cy.batch(() => nodes.forEach((n, i) => n.position('x', boxes[i].x)));
 }
 
 // ---------------------------------------------------------------------------
-// Legends & UI Controls
+// Selection highlighting
 // ---------------------------------------------------------------------------
-// Shared across both graph-mode legends: node-type colors and selection-
-// state colors don't change between Critical Path / Unlock Logic, only the
-// edge-type colors (listed per-mode below) do. Kept as one definition each
-// so the two can never drift out of sync with each other or with cyStyle.
-const NODE_TYPE_LEGEND = `
-  <span class="legend-group-label">Node type</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-purple);"></span>List</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-blue);"></span>Sequencer</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-emerald);"></span>Fertile Ground</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-rose);"></span>DLC Addon</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px dashed var(--text-muted);"></span>AND/OR Gate</span>
-`;
-const SELECTION_LEGEND = `
-  <span class="legend-group-label">Selected node</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-white);"></span>Selected (draggable)</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-cyan);"></span>Upstream of it</span>
-  <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:2px solid var(--accent-orange);"></span>Downstream of it</span>
-  <span class="legend-item" style="opacity:0.6;">Unrelated (faded)</span>
-`;
+let highlighted = []; // [{ node, relation: 'focus' | 'incoming' | 'outgoing' }], the selected node first
 
-let showInvertedEdges = true;
-
-function syncInvertedEdgesVisibility() {
-    if (!cy) return;
+function clearHighlighting() {
     cy.batch(() => {
-        const invertedEdges = cy.edges('.edge-inverted');
-        if (showInvertedEdges) {
-            invertedEdges.removeClass('edge-hidden');
-        } else {
-            invertedEdges.addClass('edge-hidden');
-        }
+        cy.elements().removeClass('highlight-focus highlight-incoming highlight-outgoing dimmed');
+        cy.nodes().ungrabify();
     });
+    highlighted = [];
+    updateOffscreenIndicators();
 }
 
-const LEGENDS = {
-    critical: `
-      <span class="legend-group-label" style="margin-left:0; padding-left:0; border-left:none;">Edges</span>
-      <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-emerald);"></span>Prerequisite</span>
-      <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-purple);"></span>Completes this</span>
-      <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-amber); border: 1px dashed var(--accent-amber);"></span>Alternative (pick 1 of N)</span>
-      ${NODE_TYPE_LEGEND}
-      ${SELECTION_LEGEND}
-      <span class="legend-item" style="color: var(--text-muted); font-size: 0.7rem;">Click a node to highlight its connections</span>
-    `,
-    unlock: `
-      <span class="legend-group-label" style="margin-left:0; padding-left:0; border-left:none;">Edges</span>
-      <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-emerald);"></span>Requires completed</span>
-      <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-red); border: 1px dashed var(--accent-red);"></span>Requires NOT completed (stay-active)</span>
-      <label class="legend-toggle-item" title="Toggle inverted stay-active requirement edges">
-        <input type="checkbox" id="toggleInvertedEdges" ${showInvertedEdges ? 'checked' : ''} />
-        <span>Show stay-active lines</span>
-      </label>
-      ${NODE_TYPE_LEGEND}
-      ${SELECTION_LEGEND}
-      <span class="legend-item" style="color: var(--text-muted); font-size: 0.7rem;">Click a node to highlight its connections</span>
-    `
-};
+function highlightNeighborhood(cyNode) {
+    const incoming = cyNode.incomers();
+    const outgoing = cyNode.outgoers();
+    cy.batch(() => {
+        clearHighlighting();
+        cy.elements().difference(cyNode.closedNeighborhood()).addClass('dimmed');
+        cyNode.addClass('highlight-focus').grabify();
+        incoming.addClass('highlight-incoming');
+        outgoing.addClass('highlight-outgoing');
+    });
+    highlighted = [
+        { node: cyNode, relation: 'focus' },
+        ...incoming.nodes().map(node => ({ node, relation: 'incoming' })),
+        ...outgoing.nodes().map(node => ({ node, relation: 'outgoing' }))
+    ];
+    updateOffscreenIndicators();
+}
 
-function updateLegend() {
-    const legendEl = document.getElementById('treeLegend');
-    legendEl.innerHTML = LEGENDS[currentMode] || '';
+// ---------------------------------------------------------------------------
+// Offscreen indicators
+//
+// A selected node can have up to about 27 connections, many of them outside the
+// canvas. Each of those gets a small arrow on the edge of the canvas that points
+// at it, in the colour of its relation. Clicking an arrow goes to that node.
+// ---------------------------------------------------------------------------
+const INDICATOR_INSET = 12; // px from the edge of the canvas
+const MAX_INDICATORS = 9;   // the rest is collapsed into "+N"
 
-    const toggle = document.getElementById('toggleInvertedEdges');
-    if (toggle) {
-        toggle.checked = showInvertedEdges;
-        toggle.addEventListener('change', (e) => {
-            showInvertedEdges = e.target.checked;
-            syncInvertedEdgesVisibility();
+const offscreenOverlay = document.createElement('div');
+offscreenOverlay.className = 'offscreen-overlay';
+['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick'].forEach(type => {
+    offscreenOverlay.addEventListener(type, (e) => e.stopPropagation()); // keep these from reaching the graph
+});
+cy.container().appendChild(offscreenOverlay);
+
+cy.on('viewport', updateOffscreenIndicators);
+cy.on('drag position', 'node', updateOffscreenIndicators);
+window.addEventListener('resize', () => {
+    cy.resize();
+    updateOffscreenIndicators();
+});
+
+// Pushes indicators on the same edge apart if any of them would overlap.
+function spreadIndicators(indicators, axis, gap, margin, size) {
+    indicators.sort((a, b) => a[axis] - b[axis]);
+    if (!indicators.some((ind, i) => i && ind[axis] - indicators[i - 1][axis] < gap)) return;
+    indicators.forEach((ind, i) => { if (i) ind[axis] = Math.max(ind[axis], indicators[i - 1][axis] + gap); });
+    const overflow = indicators.at(-1)[axis] - (size - margin);
+    if (overflow > 0) indicators.forEach((ind, i) => { ind[axis] = Math.max(ind[axis] - overflow, margin + i * gap); });
+}
+
+function addIndicator(className, x, y, title, html, onClick) {
+    const el = document.createElement('div');
+    el.className = `offscreen-indicator ${className}`;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.title = title;
+    el.innerHTML = html;
+    el.addEventListener('click', onClick);
+    offscreenOverlay.appendChild(el);
+}
+
+function updateOffscreenIndicators() {
+    offscreenOverlay.innerHTML = '';
+    if (!highlighted.length) return;
+
+    const w = cy.width(), h = cy.height();
+    const right = w - INDICATOR_INSET, bottom = h - INDICATOR_INSET;
+    const onScreen = ({ x, y }) => x >= 0 && x <= w && y >= 0 && y <= h;
+
+    // Arrows sit where the line from the selected node leaves the canvas, or
+    // the line from the middle of the canvas if that node is not visible.
+    const focus = highlighted[0].node.renderedPosition();
+    const origin = onScreen(focus)
+        ? { x: clamp(focus.x, INDICATOR_INSET, right), y: clamp(focus.y, INDICATOR_INSET, bottom) }
+        : { x: w / 2, y: h / 2 };
+
+    const offscreen = highlighted.map(entry => ({ ...entry, pos: entry.node.renderedPosition() }))
+        .filter(({ pos }) => !onScreen(pos))
+        .map(({ node, relation, pos }) => {
+            const dx = pos.x - origin.x, dy = pos.y - origin.y;
+            const toSide = dx ? ((dx > 0 ? right : INDICATOR_INSET) - origin.x) / dx : Infinity;
+            const toTop = dy ? ((dy > 0 ? bottom : INDICATOR_INSET) - origin.y) / dy : Infinity;
+            return {
+                node,
+                relation,
+                distance: Math.hypot(pos.x - focus.x, pos.y - focus.y),
+                angle: Math.atan2(dy, dx) * 180 / Math.PI,
+                ...(toSide <= toTop
+                    ? { edge: dx > 0 ? 'right' : 'left', x: dx > 0 ? right : INDICATOR_INSET, y: clamp(origin.y + toSide * dy, 20, h - 20) }
+                    : { edge: dy > 0 ? 'bottom' : 'top', x: clamp(origin.x + toTop * dx, 90, w - 90), y: dy > 0 ? bottom : INDICATOR_INSET })
+            };
+        })
+        .sort((a, b) => a.distance - b.distance);
+
+    const shown = offscreen.slice(0, MAX_INDICATORS);
+    const hiddenCount = offscreen.length - shown.length;
+    const onEdge = (edge) => shown.filter(ind => ind.edge === edge);
+    ['left', 'right'].forEach(edge => spreadIndicators(onEdge(edge), 'y', 32, 24, h));
+    ['top', 'bottom'].forEach(edge => spreadIndicators(onEdge(edge), 'x', 120, 85, w));
+
+    shown.forEach(({ node, relation, edge, x, y, angle }) => addIndicator(
+        `offscreen-${relation} offscreen-edge-${edge}`, x, y, nodeMap.get(node.id()).displayName,
+        `<span class="offscreen-arrow" style="--arrow-angle:${angle}deg;"></span><span class="offscreen-label">${esc(node.data('shortLabel'))}</span>`,
+        () => selectNode(node.id(), true, true, false)
+    ));
+    if (hiddenCount) {
+        addIndicator('offscreen-more', right, bottom, `${hiddenCount} more offscreen -- click to fit all`, `+${hiddenCount}`, () => {
+            cy.stop();
+            cy.animate({ fit: { eles: cy.nodes().not('.dimmed'), padding: 60 } }, { duration: 300 });
         });
     }
 }
 
-// Mode Buttons
-document.getElementById('modeCriticalBtn').addEventListener('click', () => {
-    if (currentMode === 'critical') return;
-    currentMode = 'critical';
-    document.getElementById('modeCriticalBtn').classList.add('btn-active');
-    document.getElementById('modeUnlockBtn').classList.remove('btn-active');
+// ---------------------------------------------------------------------------
+// Legend and toolbar
+// ---------------------------------------------------------------------------
+let showInvertedEdges = true;
+
+function syncInvertedEdgesVisibility() {
+    cy.edges('[edgeType = "inverted"]').toggleClass('edge-hidden', !showInvertedEdges);
+}
+
+const legendItem = (swatch, label, title = '') =>
+    `<span class="legend-item" title="${title}"><span class="legend-swatch" style="${swatch}"></span>${label}</span>`;
+const lineItem = (color, label) => legendItem(`background: var(--accent-${color});`, label);
+const boxItem = (color, label, line = 'solid') => legendItem(`border: 2px ${line} var(--${color});`, label);
+
+const DRIVES_LEGEND = legendItem(
+    'border-top: 3px dotted var(--accent-pink); border-radius: 0; width: 18px; height: 3px;',
+    'Its scene waits for this',
+    'Not a requirement: the scene of one mission sends a signal, starts a fight or raises a counter that the other mission waits for'
+);
+const EDGE_LEGENDS = {
+    critical: `
+        ${lineItem('emerald', 'Prerequisite')}
+        ${lineItem('purple', 'Completes this')}
+        ${lineItem('amber', 'Alternative (pick 1 of N)')}
+        ${DRIVES_LEGEND}`,
+    unlock: `
+        ${lineItem('emerald', 'Requires completed or unlocked')}
+        ${lineItem('red', 'Requires NOT completed (stay-active)')}
+        ${DRIVES_LEGEND}
+        <label class="legend-toggle-item" title="Toggle inverted stay-active requirement edges">
+            <input type="checkbox" id="toggleInvertedEdges" />
+            <span>Show stay-active lines</span>
+        </label>`
+};
+
+function updateLegend() {
+    $('treeLegend').innerHTML = `
+        <span class="legend-group-label">Edges</span>
+        ${EDGE_LEGENDS[currentMode]}
+        <span class="legend-group-label">Node type</span>
+        ${boxItem('accent-purple', 'List')}
+        ${boxItem('accent-blue', 'Sequencer')}
+        ${boxItem('accent-emerald', 'Fertile Ground')}
+        ${boxItem('accent-rose', 'DLC Addon')}
+        ${boxItem('text-muted', 'AND/OR Gate', 'dashed')}
+        <span class="legend-group-label">Selected node</span>
+        ${boxItem('accent-white', 'Selected (draggable)')}
+        ${boxItem('accent-cyan', 'Upstream of it')}
+        ${boxItem('accent-orange', 'Downstream of it')}
+        <span class="legend-item" style="opacity: 0.6;">Unrelated (faded)</span>
+        <span class="legend-item">Click a node to highlight its connections</span>`;
+
+    const toggle = $('toggleInvertedEdges');
+    if (!toggle) return;
+    toggle.checked = showInvertedEdges;
+    toggle.addEventListener('change', () => {
+        showInvertedEdges = toggle.checked;
+        syncInvertedEdgesVisibility();
+    });
+}
+
+const modeButtons = { critical: $('modeCriticalBtn'), unlock: $('modeUnlockBtn') };
+Object.entries(modeButtons).forEach(([mode, button]) => button.addEventListener('click', () => {
+    if (mode === currentMode) return;
+    currentMode = mode;
+    Object.values(modeButtons).forEach(b => b.classList.toggle('btn-active', b === button));
     updateLegend();
     renderGraph();
-});
+}));
 
-document.getElementById('modeUnlockBtn').addEventListener('click', () => {
-    if (currentMode === 'unlock') return;
-    currentMode = 'unlock';
-    document.getElementById('modeUnlockBtn').classList.add('btn-active');
-    document.getElementById('modeCriticalBtn').classList.remove('btn-active');
-    updateLegend();
-    renderGraph();
-});
-
-// Scope Filter
-document.getElementById('scopeFilter').addEventListener('change', (e) => {
+$('scopeFilter').addEventListener('change', (e) => {
     currentScope = e.target.value;
     renderGraph();
 });
 
-// Fit to screen
-document.getElementById('fitBtn').addEventListener('click', () => {
-    if (cy) {
-        cy.fit(undefined, 40);
-    }
+const zoomBy = (factor) => cy.zoom({
+    level: cy.zoom() * factor,
+    renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 }
 });
-
-const zoomInBtn = document.getElementById('zoomInBtn');
-if (zoomInBtn) {
-    zoomInBtn.addEventListener('click', () => {
-        if (cy) {
-            cy.zoom({
-                level: cy.zoom() * 1.3,
-                renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 }
-            });
-        }
-    });
-}
-
-const zoomOutBtn = document.getElementById('zoomOutBtn');
-if (zoomOutBtn) {
-    zoomOutBtn.addEventListener('click', () => {
-        if (cy) {
-            cy.zoom({
-                level: cy.zoom() / 1.3,
-                renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 }
-            });
-        }
-    });
-}
+$('fitBtn').addEventListener('click', () => cy.fit(undefined, 40));
+$('zoomInBtn').addEventListener('click', () => zoomBy(1.3));
+$('zoomOutBtn').addEventListener('click', () => zoomBy(1 / 1.3));
 
 // ---------------------------------------------------------------------------
-// Inspector & Selection Handler
+// HTML helpers
 // ---------------------------------------------------------------------------
-function renderList(el, items, { emptyText, render }) {
-    if (!items.length) {
-        el.innerHTML = `<li class="empty-state">${emptyText}</li>`;
-        return;
-    }
-    el.innerHTML = items.map(render).join('');
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (text) => String(text).replace(/[&<>"']/g, ch => HTML_ENTITIES[ch]);
+const codeName = (name) => `<code class="logic-code">${esc(name)}</code>`;
+const subLine = (html) => `<div class="logic-sub">${html}</div>`;
+const bulletList = (items) => `<ul class="logic-list">${items.map(html => `<li>${html}</li>`).join('')}</ul>`;
+const conditionTag = (kind, text) => `<span class="req-condition-tag cond-${kind}">${text}</span>`;
+
+function missionLink(id) {
+    const node = nodeMap.get(id);
+    return node ? `<a class="logic-link" onclick="selectNode('${id}')" title="${id}">${esc(node.displayName)}</a>` : codeName(id);
 }
 
-function clickableNode(targetId, colorVar, extraHtml = '') {
-    const targetNode = nodeMap.get(targetId);
-    const displayName = targetNode ? (targetNode.displayName || targetNode.id) : targetId;
-    const showSubId = targetNode && targetNode.displayName && targetNode.displayName !== targetId;
+// A scene is shown by the mission it belongs to, which is what can be clicked.
+function sceneLink(name, currentMission) {
+    const owners = sceneOwners.get(name);
+    if (!owners) return `scene ${codeName(name)}`;
+    const others = owners.filter(id => id !== currentMission);
+    return others.length ? `${others.map(missionLink).join(' or ')} (${codeName(name)})` : `this mission's scene ${codeName(name)}`;
+}
+
+function renderList(listId, items, emptyText, render) {
+    $(listId).innerHTML = items.length ? items.map(render).join('') : `<li class="empty-state">${emptyText}</li>`;
+}
+
+// A clickable mission in one of the inspector's lists
+function missionItem(id, color, tag = '', note = '') {
+    const { displayName } = nodeMap.get(id);
     return `
-      <li class="conn-item" onclick="selectNode('${targetId}')" style="cursor: pointer;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
-          <strong style="color: var(${colorVar});">${displayName}</strong>
-          ${extraHtml}
-        </div>
-        ${showSubId ? `<div style="font-size: 0.72rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, monospace;">${targetId}</div>` : ''}
-      </li>
-    `;
+        <li class="conn-item" onclick="selectNode('${id}')">
+            <div class="conn-head"><strong style="color: var(--accent-${color});">${esc(displayName)}</strong>${tag}</div>
+            ${displayName === id ? '' : `<div class="conn-note conn-id">${id}</div>`}
+            ${note && `<div class="conn-note">${note}</div>`}
+        </li>`;
 }
 
-function describeCompletion(node) {
-    const c = node.completion;
-    if (!c) return null;
-    switch (c.rule) {
+// ---------------------------------------------------------------------------
+// Scene logic (what a scene waits for, from scene-logic.js)
+//
+// `ctx` is { scene, mission }: where the text is shown, so that it can say
+// "this scene" instead of a link to itself.
+// ---------------------------------------------------------------------------
+function areaText([low, high]) {
+    const ranges = ['x', 'y', 'z'].map((axis, i) => `${axis} ${low[i].toFixed(1)} to ${high[i].toFixed(1)}`);
+    const middle = low.map((v, i) => ((v + high[i]) / 2).toFixed(1));
+    return `<div class="logic-coords">${ranges.join(', ')}<br>middle ${middle.join(', ')}</div>`;
+}
+
+const SWITCH_LABELS = { on: 'Switched on by', off: 'Switched off by', switch: 'Switched on or off by' };
+
+function boxHtml({ name, areas = [], switched = [] }, ctx) {
+    const switches = Object.entries(SWITCH_LABELS).map(([how, label]) => {
+        const by = switched.filter(s => s.how === how && !(how === 'off' && s.name === ctx.scene));
+        return by.length ? subLine(`${label}: ${by.map(s => senderHtml({ ...s, kind: s.by }, null)).join('; ')}`) : '';
+    });
+    return `<div class="logic-box">${codeName(name)}${areas.map(areaText).join('')}${switches.join('')}</div>`;
+}
+
+function senderHtml({ kind, name, what, pos, areas = [] }, currentMission) {
+    switch (kind) {
+        case 'scene': return sceneLink(name, currentMission);
+        case 'launch': return `${sceneLink(name, currentMission)}, which launches it`;
+        case 'mission': return missionLink(name);
+        default: {
+            const where = pos ? ` at ${pos.map(v => v.toFixed(1)).join(', ')}` : '';
+            return `${what ? `${esc(what)} ` : ''}${codeName(name)}${where}${areas.map(areaText).join('')}`;
+        }
+    }
+}
+
+function senderListHtml(title, senders = [], ctx) {
+    if (!senders.length) return '';
+    const items = senders.map(s => senderHtml(s, ctx.mission));
+    return subLine(items.length === 1 ? `${title}: ${items[0]}` : `${title} any of:${bulletList(items)}`);
+}
+
+function counterHtml({ scene, changedBy }, ctx) {
+    const keeper = scene && scene !== ctx.scene ? subLine(`Counter kept by: ${sceneLink(scene, ctx.mission)}`) : '';
+    const changes = changedBy.map(c => `${esc(c.how)} by ${c.scene === ctx.scene ? 'this scene' : sceneLink(c.scene, ctx.mission)}`);
+    if (!changes.length) return keeper;
+    return keeper + subLine(changes.length === 1 ? `The counter is ${changes[0]}` : `The counter is:${bulletList(changes)}`);
+}
+
+function conditionHtml(cond, ctx) {
+    const not = cond.not ? '<span class="logic-not">Not true:</span> ' : '';
+    const group = cond.all || cond.any;
+    if (group) {
+        const title = cond.all ? 'All of these at the same time' : 'Any one of these';
+        return `<div>${not}${title}:${bulletList(group.map(c => conditionHtml(c, ctx)))}</div>`;
+    }
+    const { text, boxes = [], arena, arenaStartHealth, startedBy, from, unknownSender, counter } = cond;
+    const health = arenaStartHealth ? `, the enemy starts it with ${arenaStartHealth.join('% or ')}% health` : '';
+    return [
+        `<div>${not}${esc(text)}</div>`,
+        ...boxes.map(box => boxHtml(box, ctx)),
+        arena ? subLine(`Fight: ${codeName(arena)}${health}`) : '',
+        senderListHtml('Fight started by', startedBy, ctx),
+        senderListHtml('Sent by', from, ctx),
+        unknownSender ? subLine('What sends it was not found in the game files.') : '',
+        counter ? counterHtml(counter, ctx) : ''
+    ].join('');
+}
+
+function stepTitle(step, ctx) {
+    switch (step.do) {
+        case 'wait': return `<b>Waits until</b>${step.times ? ` (asked ${step.times} times in a row)` : ''}`;
+        case 'jump': return `<b>Goes ${step.back ? 'back ' : ''}to ${step.goto === 0 ? 'the end of the scene' : `step ${step.goto}`}</b>`;
+        case 'done': return '<b class="logic-done">Completes the mission</b>';
+        case 'stop': return '<b class="logic-stop">Ends without completing</b>';
+        case 'random': return `<b>Plays one of ${step.choices} parts</b>, picked at random`;
+        case 'launch': return `<b>Launches</b> ${sceneLink(step.scene, ctx.mission)}`;
+        case 'count': return `<b>${esc(step.text)}</b>${step.scene && step.scene !== ctx.scene ? ` of ${sceneLink(step.scene, ctx.mission)}` : ''}`;
+    }
+}
+
+function stepHtml(step, ctx) {
+    const alongside = step.alongside ? '<span class="logic-note">At the same time: </span>' : '';
+    if (!step.if) return `<li>${alongside}${stepTitle(step, ctx)}</li>`;
+    const when = ['wait', 'random'].includes(step.do) ? '' : step.untilTrue ? ' as soon as' : ' if';
+    return `<li>${alongside}${stepTitle(step, ctx)}${when}<div class="logic-cond">${conditionHtml(step.if, ctx)}</div></li>`;
+}
+
+function finishText({ finish, steps }) {
+    const numbers = steps.flatMap((step, i) => step.do === 'done' ? [i + 1] : []);
+    const last = numbers.pop();
+    const where = `step ${numbers.length ? `${numbers.join(', ')} or ` : ''}${last} above.`;
+    switch (finish) {
+        case 'done': return `At ${where}`;
+        case 'both': return `When it has played to its end, or earlier at ${where}`;
+        case 'never': return 'Never. The scene has no way to complete the mission, it only does its job each time it runs.';
+        default: return 'When it has played to its end.';
+    }
+}
+
+function effectText({ do: kind, name, how, health }, ctx) {
+    if (kind === 'signal') return `Sends a signal to ${sceneLink(name, ctx.mission)}`;
+    if (kind === 'arena') return `Fight ${codeName(name)}: ${esc(how)}${health ? `, enemy at ${health}% health` : ''}`;
+    return `Switches box ${codeName(name)} ${how === 'switch' ? 'on or off' : esc(how)}`;
+}
+
+const collapsed = (summary, html) => `<details class="logic-details"><summary>${summary}</summary>${html}</details>`;
+const LONG_SCENE_STEPS = 10; // longer scenes start collapsed
+
+function sceneCardHtml(sceneName, index, total, missionId) {
+    const { start, steps, effects = [], finish } = sceneLogic[sceneName];
+    const ctx = { scene: sceneName, mission: missionId };
+    const label = (text) => `<div class="logic-label">${text}</div>`;
+    const stepList = `<ol class="logic-steps">${steps.map(step => stepHtml(step, ctx)).join('')}</ol>`;
+    return `
+        <li class="scene-card">
+            ${total > 1 ? `<span class="logic-note">Scene ${index + 1} of ${total}</span> ` : ''}${codeName(sceneName)}
+            ${label('Starts when')}
+            ${conditionHtml(start, ctx)}
+            ${steps.length > LONG_SCENE_STEPS ? collapsed(`While it plays: ${steps.length} steps`, stepList) : ''}
+            ${steps.length && steps.length <= LONG_SCENE_STEPS ? label('While it plays') + stepList : ''}
+            ${label('Completes the mission')}
+            <div>${finishText({ finish, steps })}</div>
+            ${effects.length ? collapsed(`What it does to others (${effects.length})`, bulletList(effects.map(fx => effectText(fx, ctx)))) : ''}
+        </li>`;
+}
+
+// ---------------------------------------------------------------------------
+// Inspector
+// ---------------------------------------------------------------------------
+function sceneCompletionText({ scenes, seqModeName }) {
+    const count = scenes.length;
+    if (!count) {
+        return 'This mission holds no scene in the game files, so there is nothing to wait for. It should complete as soon as it is unlocked: the first shapeshifter fight of the Epilogue, for example, waits for an empty mission like this one.';
+    }
+    const never = scenes.filter(s => sceneLogic[s.sceneName].finish === 'never').length;
+    if (never) {
+        const [subject, object] = count === 1 ? ['its scene has', 'scene'] : [`${never} of its ${count} scenes have`, 'scenes'];
+        return `This mission never completes: ${subject} no way to finish it. No other mission waits for it, it only keeps its ${object} available.`;
+    }
+    if (count === 1) return 'Completes when its scene completes it. What the scene waits for:';
+    return `Completes when all ${count} scenes below are done. They ${seqModeName === 'Serial' ? 'play one after another, in this order' : 'run side by side, in any order'}.`;
+}
+
+function completionHtml(node) {
+    const { rule, triggers } = node.completion;
+    const note = (text) => `<li class="completion-note">${text}</li>`;
+    switch (rule) {
         case 'scene-termination':
-            return {
-                text: (node.seqModeName === 'Serial'
-                    ? 'Completes once every scene below has fired its termination output, in order (Serial):'
-                    : 'Completes once every scene below has fired its termination output, together (Concurrent):'),
-                items: c.scenes.map(s => ({ label: s, clickable: false }))
-            };
+            return note(sceneCompletionText(node))
+                + node.scenes.map((s, i, all) => sceneCardHtml(s.sceneName, i, all.length, node.id)).join('');
         case 'internal-signal':
-            return {
-                text: 'Completes the instant any ONE of these internal signals fires (first one wins, not an AND of all of them):',
-                items: c.triggers.map(t => ({ label: t, clickable: nodeMap.has(t) }))
-            };
-        case 'default-unknown':
-            return {
-                text: 'No internal completion signal is wired on this item. It presumably falls back to a basic engine default.',
-                items: []
-            };
+            return note(`Completes as soon as ${triggers.length > 1 ? 'any one of these completes' : 'this completes'}:`)
+                + triggers.map(id => missionItem(id, 'amber')).join('');
         case 'gate-combine':
-            return {
-                text: `Drives its own Completed output once its ${node.gateType === 'Or' ? 'OR' : 'AND'} of the inputs below is satisfied.`,
-                items: []
-            };
+            return note(`Passes once ${node.gateType === 'Or' ? 'any one of the inputs above is' : 'all of the inputs above are'} met.`);
         case 'not-decoded':
-            return { text: 'This item could not be fully decoded from the dump, so its completion rule is unknown.', items: [] };
+            return note('This item could not be fully decoded from the dump, so its completion rule is unknown.');
         default:
-            return null;
+            return note('Nothing inside this list is wired to complete it. What the game does with it then is not known.');
     }
 }
 
-function selectNode(nodeIdentifier, centerGraph = true, highlight = true, changeZoom = true) {
-    const node = nodeMap.get(nodeIdentifier);
-    if (!node) return;
-    const nodeId = node.id || node.name;
+const ACTION_TIMING = ['When unlocked', 'When completed', 'On update', 'On a scene output', 'On a mission event'];
 
-    // 1. In Graph View: select and highlight connections
-    if (cy) {
-        const cyNode = cy.getElementById(nodeId);
-        if (cyNode && cyNode.length > 0) {
-            if (highlight) {
-                highlightNodeNeighborhood(cyNode);
-            }
-            if (centerGraph) {
-                cy.stop();
-                const animProps = { center: { eles: cyNode } };
-                if (changeZoom) {
-                    animProps.zoom = Math.max(cy.zoom(), 0.75);
-                }
-                cy.animate(animProps, { duration: 250 });
-            }
-        }
+function actionText({ op, target, targets, action }, currentMission) {
+    switch (op) {
+        case 'navzone': return `NavZone action ${action}${targets.length ? ` → ${targets.map(codeName).join(', ')}` : ''}`;
+        case 'autosave': return 'The game saves (autosave)';
+        case 'signal': return `Sends a signal to ${sceneLink(target, currentMission)}`;
+        case 'game-stage': return `Sets the game stage to "${esc(target)}"`;
+        case 'land-state': return `Sets the land to "${esc(target)}"`;
+        default: return `${op === 'activate' ? 'Switches on' : 'Switches off'} ${target ? codeName(target) : 'something the file does not name'}`;
     }
+}
 
-    // 2. Update Inspector Header and Metadata
-    const inspectNameEl = document.getElementById('inspectName');
-    if (inspectNameEl) inspectNameEl.innerText = node.displayName || nodeId;
-    const inspectIdEl = document.getElementById('inspectId');
-    if (inspectIdEl) inspectIdEl.innerText = nodeId;
+const FLAG_LABELS = {
+    milestone: 'Milestone',
+    persistent: 'Persistent',
+    alwaysLoaded: 'Always Loaded',
+    resetWhenCompleted: 'Resets On Complete'
+};
 
-    // Update mobile peek bar and details button
-    const peekTitleEl = document.getElementById('peekTitle');
-    if (peekTitleEl) peekTitleEl.innerText = node.displayName || nodeId;
-    const peekBadgeEl = document.getElementById('peekBadge');
-    if (peekBadgeEl) peekBadgeEl.innerText = node.kind === 'gate' ? typeLabelFor(node) : typeLabelFor(node);
-    const mobilePeekBar = document.getElementById('mobilePeekBar');
-    if (mobilePeekBar) {
-        if (window.innerWidth <= 768) {
-            mobilePeekBar.style.display = 'flex';
-        } else {
-            mobilePeekBar.style.display = 'none';
-        }
+function flagsText(node) {
+    if (node.kind === 'gate') return '—';
+    const flags = Object.keys(FLAG_LABELS).filter(key => node[key]).map(key => FLAG_LABELS[key]);
+    if (node.missionActType !== 'Invalid') flags.push(node.missionActType);
+    return flags.join(', ') || 'None';
+}
+
+function renderInspector(node) {
+    const { id, displayName, requirements, parents, children = [], actions = [], scenes = [] } = node;
+    const isGate = node.kind === 'gate';
+    const typeLabel = typeLabelFor(node);
+
+    Object.entries({
+        inspectName: displayName,
+        inspectId: id,
+        inspectHash: isGate ? `${typeLabel} owned by ${nodeMap.get(node.owner).displayName}` : node.hash,
+        inspectToggleLabel: displayName,
+        peekTitle: displayName,
+        peekBadge: typeLabel,
+        metaType: isGate ? typeLabel : node.type,
+        metaSeqMode: node.seqModeName || 'None',
+        metaPorts: requirements.length,
+        metaFlags: flagsText(node),
+        inspectRaw: JSON.stringify(scenes.length
+            ? { ...node, sceneLogic: Object.fromEntries(scenes.map(s => [s.sceneName, sceneLogic[s.sceneName]])) }
+            : node, null, 2)
+    }).forEach(([elementId, text]) => { $(elementId).innerText = text; });
+
+    renderList('inspectReqList', requirements, 'No unlock requirements.', ({ source, inverted, port }) => {
+        const target = nodeMap.get(source);
+        const tag = inverted ? conditionTag('inverted', `NOT ${port} (!)`) : conditionTag('direct', port);
+        return missionItem(source, inverted ? 'red' : 'blue', tag, `Port: ${port}${target.kind === 'gate' ? ` · ${typeLabelFor(target)}` : ''}`);
+    });
+    renderList('inspectImplicitParentList', isGate ? [node.owner] : parents, 'No parent list — nothing implicit to satisfy.',
+        parent => missionItem(parent, 'rose', '<span class="conn-note">must be active</span>'));
+    $('inspectCompletionList').innerHTML = completionHtml(node);
+
+    const driveItem = (other, link) => missionItem(other, 'pink', conditionTag('drives', [...link.kinds].map(kind => LINK_LABELS[kind]).join(', ')));
+    renderList('inspectDrivenByList', driveLinks.filter(l => l.target === id), 'Its scenes do not wait for another mission.', l => driveItem(l.source, l));
+    renderList('inspectDrivesList', driveLinks.filter(l => l.source === id), 'No other mission waits for its scenes.', l => driveItem(l.target, l));
+
+    const dependents = missionNodes.flatMap(n => n.requirements.filter(r => r.source === id).map(r => ({ ...r, id: n.id })));
+    renderList('inspectDepList', dependents, 'No downstream nodes require this.', dep => dep.inverted
+        ? missionItem(dep.id, 'red', conditionTag('inverted', 'Requires Incomplete'))
+        : missionItem(dep.id, 'purple', conditionTag('direct', dep.port === 'Unlocked' ? 'Requires Unlocked' : 'Requires Complete')));
+    renderList('inspectContainsList', children, isGate ? 'Gates do not contain items.' : 'This item contains no child mission items.',
+        child => missionItem(child, 'emerald'));
+    renderList('inspectActionsList', actions, 'This item fires no mission actions.', ({ timing, effects }) => `
+        <li class="conn-item">
+            <div class="conn-note">${ACTION_TIMING[timing]}</div>
+            ${effects.map(fx => `<div class="conn-action">${actionText(fx, id)}</div>`).join('')}
+        </li>`);
+}
+
+function selectNode(id, centerGraph = true, highlight = true, changeZoom = true) {
+    const cyNode = cy.getElementById(id); // empty if the node is not in the current scope
+    if (cyNode.length && highlight) highlightNeighborhood(cyNode);
+    if (cyNode.length && centerGraph) {
+        const zoom = changeZoom ? Math.max(cy.zoom(), 0.75) : cy.zoom();
+        cy.stop();
+        cy.animate({ center: { eles: cyNode }, zoom }, { duration: 250 });
     }
-    const mobileInspectLabel = document.getElementById('inspectToggleLabel') || document.getElementById('mobileInspectLabel');
-    if (mobileInspectLabel) mobileInspectLabel.innerText = node.displayName || nodeId;
+    renderInspector(nodeMap.get(id));
+}
+window.selectNode = selectNode; // for the inline onclick handlers
 
-    document.getElementById('inspectHash').innerText = node.kind === 'gate'
-        ? `${typeLabelFor(node)} owned by ${nodeMap.get(node.owner)?.displayName || node.owner}`
-        : node.hash;
-    document.getElementById('metaType').innerText = node.kind === 'gate' ? typeLabelFor(node) : node.type;
-    document.getElementById('metaSeqMode').innerText = node.seqModeName || 'None';
-    document.getElementById('metaPorts').innerText = (node.requirements || []).length;
-    // Parents/children are already covered by the "Implicit: Parent Must Be
-    // Active" and "Contains" sections below -- no need to repeat them here.
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+const searchInput = $('nodeSearchInput');
+$('nodeSearchList').innerHTML = missionNodes.map(n => `<option value="${esc(n.displayName)}">${n.id}</option>`).join('');
 
-    const flagsEl = document.getElementById('metaFlags');
-    if (flagsEl) {
-        if (node.kind === 'item') {
-            const flags = [];
-            if (node.milestone) flags.push('Milestone');
-            if (node.persistent) flags.push('Persistent');
-            if (node.alwaysLoaded) flags.push('Always Loaded');
-            if (node.resetWhenCompleted) flags.push('Resets On Complete');
-            if (node.missionActType && node.missionActType !== 'Invalid') flags.push(node.missionActType);
-            flagsEl.innerText = flags.join(', ') || 'None';
-        } else {
-            flagsEl.innerText = '—';
-        }
-    }
+function jumpToSearch() {
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) return;
+    const find = (matches) => missionNodes.find(n => matches(n.displayName.toLowerCase()) || matches(n.id.toLowerCase()));
+    const target = find(text => text === query) || find(text => text.includes(query));
+    if (target) selectNode(target.id);
+}
+searchInput.addEventListener('change', jumpToSearch);
+searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') jumpToSearch(); });
 
-    // Requirements (Clickable)
-    const reqListEl = document.getElementById('inspectReqList');
-    renderList(reqListEl, node.requirements || [], {
-        emptyText: 'No unlock requirements.',
-        render: req => {
-            const target = nodeMap.get(req.source);
-            const targetDisplay = target?.displayName || req.source;
-            const showSubId = target && target.displayName && target.displayName !== req.source;
-            const nameColor = req.inverted ? 'var(--accent-red, #ef4444)' : 'var(--accent-blue)';
-            return `
-              <li class="conn-item" onclick="selectNode('${req.source}')" style="cursor: pointer;">
-                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
-                  <strong style="color: ${nameColor};">${targetDisplay}</strong>
-                  <span class="req-condition-tag ${req.inverted ? 'cond-inverted' : 'cond-direct'}">
-                    ${req.inverted ? 'NOT COMPLETED (!)' : 'COMPLETED'}
-                  </span>
-                </div>
-                ${showSubId ? `<div style="font-size: 0.72rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, monospace;">${req.source}</div>` : ''}
-                <div style="font-size: 0.72rem; color: var(--text-muted);">
-                  Port: ${req.port}${target?.kind === 'gate' ? ` · ${typeLabelFor(target)}` : ''}
-                </div>
-              </li>
-            `;
-        }
-    });
+// ---------------------------------------------------------------------------
+// Inspector panel (a side panel on desktop, a sheet from the bottom on phones)
+// ---------------------------------------------------------------------------
+const aside = $('inspectorAside');
+const appContainer = document.querySelector('.app-container');
 
-    // Dependents (Clickable)
-    const depListEl = document.getElementById('inspectDepList');
-    const dependents = reverseDepsMap.get(nodeId) || [];
-    renderList(depListEl, dependents, {
-        emptyText: 'No downstream nodes require this.',
-        render: dep => {
-            const depId = dep.dependentId || dep.dependentName;
-            const target = nodeMap.get(depId);
-            const targetDisplay = target?.displayName || depId;
-            const showSubId = target && target.displayName && target.displayName !== depId;
-            const nameColor = dep.inverted ? 'var(--accent-red, #ef4444)' : 'var(--accent-purple)';
-            return `
-              <li class="conn-item" onclick="selectNode('${depId}')" style="cursor: pointer;">
-                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
-                  <strong style="color: ${nameColor};">${targetDisplay}</strong>
-                  <span class="req-condition-tag ${dep.inverted ? 'cond-inverted' : 'cond-direct'}">
-                    ${dep.inverted ? 'Requires Incomplete' : 'Requires Complete'}
-                  </span>
-                </div>
-                ${showSubId ? `<div style="font-size: 0.72rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, monospace;">${depId}</div>` : ''}
-              </li>
-            `;
-        }
-    });
+const isInspectorOpen = () => isMobile() ? aside.classList.contains('sheet-open') : !appContainer.classList.contains('aside-collapsed');
 
-    // Contains
-    const containsEl = document.getElementById('inspectContainsList');
-    renderList(containsEl, node.kind === 'item' ? node.children.map(cid => ({ id: cid })) : [], {
-        emptyText: node.kind === 'gate' ? 'Gates do not contain items.' : 'This item contains no child mission items.',
-        render: ({ id }) => clickableNode(id, '--accent-emerald')
-    });
-
-    // Actions
-    const actionsEl = document.getElementById('inspectActionsList');
-    const actionEntries = node.kind === 'item' ? (node.actions || []) : [];
-    renderList(actionsEl, actionEntries, {
-        emptyText: 'This item fires no mission actions on completion.',
-        render: action => `
-          <li class="conn-item">
-            <div style="display: flex; justify-content: space-between;">
-              <strong style="color: var(--accent-amber);">${action.kind}</strong>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">timing ${action.timing}${action.revert ? ' · revert' : ''}</span>
-            </div>
-            ${action.effects.map(fx => {
-                if (fx.op === 'navzone') {
-                    return `<div style="font-size: 0.78rem;">NavZone action ${fx.action}${fx.targets.length ? ' → ' + fx.targets.join(', ') : ''}</div>`;
-                }
-                return `<div style="font-size: 0.78rem;">${fx.op}${fx.target ? ' → ' + fx.target : ' (no target)'}</div>`;
-            }).join('')}
-          </li>
-        `
-    });
-
-    // Scenes
-    const scenesEl = document.getElementById('inspectScenesList');
-    const scenes = node.kind === 'item' ? (node.scenes || []) : [];
-    renderList(scenesEl, scenes, {
-        emptyText: 'No scene content on this item.',
-        render: scene => `
-          <li class="conn-item">
-            <div style="display: flex; justify-content: space-between;">
-              <strong style="color: var(--accent-blue);">${scene.sceneName || 'Unknown Scene'}</strong>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">${scene.slot}</span>
-            </div>
-          </li>
-        `
-    });
-
-    // Completes When
-    const completionEl = document.getElementById('inspectCompletionList');
-    const completionInfo = describeCompletion(node);
-    if (!completionInfo) {
-        renderList(completionEl, [], { emptyText: 'Unknown.', render: () => '' });
+function setInspectorOpen(open) {
+    if (isMobile()) {
+        aside.classList.toggle('sheet-open', open);
+        $('sheetBackdrop').classList.toggle('active', open);
     } else {
-        const introLi = `<li class="completion-note">${completionInfo.text}</li>`;
-        const itemLis = completionInfo.items.map(it => {
-            const itNode = nodeMap.get(it.label);
-            const itDisplay = itNode?.displayName || it.label;
-            const showSub = itNode && itNode.displayName && itNode.displayName !== it.label;
-            return `
-              <li class="conn-item" ${it.clickable ? `onclick="selectNode('${it.label}')" style="cursor: pointer;"` : ''}>
-                <strong style="color: var(--accent-amber);">${itDisplay}</strong>
-                ${showSub ? `<div style="font-size: 0.72rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, monospace;">${it.label}</div>` : ''}
-              </li>
-            `;
-        }).join('');
-        completionEl.innerHTML = introLi + itemLis;
+        appContainer.classList.toggle('aside-collapsed', !open);
     }
-
-    // Implicit parent list
-    const implicitEl = document.getElementById('inspectImplicitParentList');
-    const parentNames = node.kind === 'item' ? node.parents : (node.owner ? [node.owner] : []);
-    renderList(implicitEl, parentNames, {
-        emptyText: 'No parent list — nothing implicit to satisfy.',
-        render: pname => clickableNode(pname, '--accent-rose', '<span style="font-size:0.72rem; color: var(--text-muted);">must be active</span>')
-    });
-
-    document.getElementById('inspectRaw').innerText = JSON.stringify(node, null, 2);
+    $('inspectorToggleBtn').classList.toggle('active', open);
+    setTimeout(() => cy.resize(), 260); // after the CSS transition
 }
 
-// Expose selectNode to window for inline onclick handlers
-window.selectNode = selectNode;
+$('inspectorToggleBtn').addEventListener('click', () => setInspectorOpen(!isInspectorOpen()));
+$('mobilePeekBar').addEventListener('click', () => setInspectorOpen(true));
+['sheetCloseBtn', 'sheetBackdrop', 'sheetDragHandle'].forEach(id => $(id).addEventListener('click', () => setInspectorOpen(false)));
 
-// ---------------------------------------------------------------------------
-// Search / Autocomplete Setup
-// ---------------------------------------------------------------------------
-const searchInput = document.getElementById('nodeSearchInput');
-const searchDatalist = document.getElementById('nodeSearchList');
-if (searchInput && searchDatalist) {
-    searchDatalist.innerHTML = missionNodes
-        .map(n => `<option value="${n.displayName || n.id}">${n.id}</option>`)
-        .join('');
-
-    function handleSearchJump() {
-        const val = searchInput.value.trim().toLowerCase();
-        if (!val) return;
-        const target = missionNodes.find(n =>
-            (n.displayName && n.displayName.toLowerCase() === val) ||
-            (n.id && n.id.toLowerCase() === val) ||
-            (n.name && n.name.toLowerCase() === val)
-        ) || missionNodes.find(n =>
-            (n.displayName && n.displayName.toLowerCase().includes(val)) ||
-            (n.id && n.id.toLowerCase().includes(val))
-        );
-        if (target) {
-            selectNode(target.id || target.name, true);
-        }
-    }
-
-    searchInput.addEventListener('change', handleSearchJump);
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') handleSearchJump();
-    });
-}
-
-// Initial render
-updateLegend();
-renderGraph();
-
-// Keep --navbar-height synced with rendered navbar + toolbar dimensions
+// Keep --navbar-height in step with the rendered navbar and toolbar.
+const headerParts = [document.querySelector('popruns-navbar'), $('appToolbar')];
 function updateNavbarHeight() {
-    const nav = document.querySelector('popruns-navbar, .header-nav');
-    const toolbar = document.getElementById('appToolbar');
-    const navH = (nav && nav.offsetHeight) ? nav.offsetHeight : 0;
-    const toolH = (toolbar && toolbar.offsetHeight) ? toolbar.offsetHeight : 0;
-    const totalH = navH + toolH;
-    if (totalH > 0) {
-        document.documentElement.style.setProperty('--navbar-height', `${totalH}px`);
-    }
+    const height = headerParts.reduce((sum, el) => sum + el.offsetHeight, 0);
+    document.documentElement.style.setProperty('--navbar-height', `${height}px`);
 }
-window.addEventListener('resize', () => {
-    updateNavbarHeight();
-    if (window.innerWidth > 768) {
-        const peek = document.getElementById('mobilePeekBar');
-        if (peek) peek.style.display = 'none';
-    }
-});
-if (window.ResizeObserver) {
-    const nav = document.querySelector('popruns-navbar, .header-nav');
-    const toolbar = document.getElementById('appToolbar');
-    const ro = new ResizeObserver(updateNavbarHeight);
-    if (nav) ro.observe(nav);
-    if (toolbar) ro.observe(toolbar);
+const headerObserver = new ResizeObserver(updateNavbarHeight);
+headerParts.forEach(el => headerObserver.observe(el));
+
+// ---------------------------------------------------------------------------
+// Copy the current view as PNG or SVG
+// ---------------------------------------------------------------------------
+const EXPORT_BACKGROUND = '#0b111e';
+
+// The part of the canvas that has nodes in it, plus a margin
+function viewportCrop() {
+    const w = cy.width(), h = cy.height(), margin = 28;
+    const nodes = cy.nodes().filter(n => {
+        const box = n.renderedBoundingBox();
+        return box.x2 > 0 && box.x1 < w && box.y2 > 0 && box.y1 < h;
+    });
+    if (!nodes.length) return { x: 0, y: 0, w, h };
+    const box = nodes.union(nodes.edgesWith(nodes)).renderedBoundingBox();
+    const x = Math.max(0, Math.floor(box.x1 - margin)), y = Math.max(0, Math.floor(box.y1 - margin));
+    return { x, y, w: Math.min(w, Math.ceil(box.x2 + margin)) - x, h: Math.min(h, Math.ceil(box.y2 + margin)) - y };
 }
-updateNavbarHeight();
 
-// ---------------------------------------------------------------------------
-// Inspector Aside Panel Handling (Collapsible on Desktop & Mobile Drawer)
-// ---------------------------------------------------------------------------
-function setupInspectorPanel() {
-    const aside = document.getElementById('inspectorAside');
-    const appContainer = document.querySelector('.app-container');
-    const backdrop = document.getElementById('sheetBackdrop');
-    const closeBtn = document.getElementById('sheetCloseBtn');
-    const peekBar = document.getElementById('mobilePeekBar');
-    const toggleBtn = document.getElementById('inspectorToggleBtn') || document.getElementById('mobileInspectorToggle');
-    const dragHandle = document.getElementById('sheetDragHandle');
+async function pngBlob() {
+    const crop = viewportCrop();
+    const img = new Image();
+    img.src = cy.png({ scale: clamp(cy.zoom() * 3.5, 3, 6), bg: EXPORT_BACKGROUND });
+    await img.decode();
 
-    if (!aside) return;
-
-    function isMobile() {
-        return window.innerWidth <= 768;
-    }
-
-    function openInspector() {
-        if (isMobile()) {
-            aside.classList.add('sheet-open');
-            if (backdrop) backdrop.classList.add('active');
-        } else {
-            if (appContainer) appContainer.classList.remove('aside-collapsed');
-        }
-        if (toggleBtn) toggleBtn.classList.add('active');
-        if (cy) {
-            setTimeout(() => cy.resize(), 260);
-        }
-    }
-
-    function closeInspector() {
-        if (isMobile()) {
-            aside.classList.remove('sheet-open');
-            if (backdrop) backdrop.classList.remove('active');
-        } else {
-            if (appContainer) appContainer.classList.add('aside-collapsed');
-        }
-        if (toggleBtn) toggleBtn.classList.remove('active');
-        if (cy) {
-            setTimeout(() => cy.resize(), 260);
-        }
-    }
-
-    function toggleInspector() {
-        if (isMobile()) {
-            if (aside.classList.contains('sheet-open')) {
-                closeInspector();
-            } else {
-                openInspector();
-            }
-        } else {
-            if (appContainer && appContainer.classList.contains('aside-collapsed')) {
-                openInspector();
-            } else {
-                closeInspector();
-            }
-        }
-    }
-
-    if (peekBar) {
-        peekBar.addEventListener('click', openInspector);
-    }
-
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleInspector();
-        });
-    }
-
-    if (closeBtn) {
-        closeBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            closeInspector();
-        });
-    }
-
-    if (backdrop) {
-        backdrop.addEventListener('click', closeInspector);
-    }
-
-    if (dragHandle) {
-        dragHandle.addEventListener('click', closeInspector);
-    }
+    const ratio = img.width / cy.width();
+    const [x, y, w, h] = [crop.x, crop.y, crop.w, crop.h].map(v => Math.round(v * ratio));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(w, img.width - x);
+    canvas.height = Math.min(h, img.height - y);
+    canvas.getContext('2d').drawImage(img, -x, -y);
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 }
-setupInspectorPanel();
 
-// ---------------------------------------------------------------------------
-// Copy PNG & SVG Canvas Handlers
-// ---------------------------------------------------------------------------
-function setupExportControls() {
-    const copyPngBtn = document.getElementById('copyPngBtn');
-    const copySvgBtn = document.getElementById('copySvgBtn');
+function svgBlob() {
+    const { x, y, w, h } = viewportCrop();
+    const svg = new DOMParser().parseFromString(cy.svg({ bg: EXPORT_BACKGROUND }), 'image/svg+xml').documentElement;
+    svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+}
 
-    function flashButtonSuccess(btn, text) {
-        const originalText = btn.innerText;
-        btn.innerText = text;
-        btn.classList.add('btn-active');
+function download(blob, extension) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `pop2008_graph_${currentScope}_${currentMode}.${extension}`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+function setupCopyButton(button, format, makeBlob, copy) {
+    button.addEventListener('click', async () => {
+        let message = 'Failed';
+        try {
+            const blob = await makeBlob();
+            if (navigator.clipboard) await copy(blob);
+            else download(blob, format.toLowerCase());
+            message = navigator.clipboard ? `Copied ${format}!` : `Downloaded ${format}`;
+        } catch (err) {
+            console.error(`Failed to copy ${format}:`, err);
+        }
+        button.innerText = message;
+        button.classList.toggle('btn-active', message !== 'Failed');
         setTimeout(() => {
-            btn.innerText = originalText;
-            btn.classList.remove('btn-active');
+            button.innerText = `Copy ${format}`;
+            button.classList.remove('btn-active');
         }, 1800);
-    }
-
-    function flashButtonError(btn, text) {
-        const originalText = btn.innerText;
-        btn.innerText = text;
-        setTimeout(() => {
-            btn.innerText = originalText;
-        }, 2200);
-    }
-
-    function getViewportCropBounds() {
-        const vw = cy.width();
-        const vh = cy.height();
-
-        // Identify nodes that intersect the current viewport
-        const visibleNodes = cy.nodes(':visible').filter(n => {
-            const bb = n.renderedBoundingBox();
-            return bb.x2 > 0 && bb.x1 < vw && bb.y2 > 0 && bb.y1 < vh;
-        });
-
-        if (visibleNodes.length === 0) {
-            return { cropX: 0, cropY: 0, cropW: vw, cropH: vh, vw, vh };
-        }
-
-        const visibleEdges = visibleNodes.edgesWith(visibleNodes);
-        const inViewEles = visibleNodes.union(visibleEdges);
-        const bb = inViewEles.renderedBoundingBox();
-
-        const margin = 28; // Margin in CSS viewport pixels
-        const minX = Math.max(0, bb.x1);
-        const minY = Math.max(0, bb.y1);
-        const maxX = Math.min(vw, bb.x2);
-        const maxY = Math.min(vh, bb.y2);
-
-        const cropX1 = Math.max(0, Math.floor(minX - margin));
-        const cropY1 = Math.max(0, Math.floor(minY - margin));
-        const cropX2 = Math.min(vw, Math.ceil(maxX + margin));
-        const cropY2 = Math.min(vh, Math.ceil(maxY + margin));
-
-        return {
-            cropX: cropX1,
-            cropY: cropY1,
-            cropW: Math.max(10, cropX2 - cropX1),
-            cropH: Math.max(10, cropY2 - cropY1),
-            vw,
-            vh
-        };
-    }
-
-    async function generateCroppedPngBlob() {
-        const { cropX, cropY, cropW, cropH, vw, vh } = getViewportCropBounds();
-        const zoom = cy.zoom();
-
-        // Dynamically scale with zoom for ultra-clear output (minimum 3.0x, scaling up with zoom to 6.0x)
-        const exportScale = Math.min(6.0, Math.max(3.0, zoom * 3.5));
-
-        const rawDataUrl = cy.png({
-            full: false,
-            scale: exportScale,
-            bg: '#0b111e'
-        });
-
-        const img = new Image();
-        await new Promise((resolve, reject) => {
-            img.onload = resolve;
-            img.onerror = reject;
-            img.src = rawDataUrl;
-        });
-
-        const imgW = img.naturalWidth || img.width;
-        const imgH = img.naturalHeight || img.height;
-        const ratioX = imgW / vw;
-        const ratioY = imgH / vh;
-
-        const sx = Math.max(0, Math.round(cropX * ratioX));
-        const sy = Math.max(0, Math.round(cropY * ratioY));
-        const sw = Math.min(imgW - sx, Math.round(cropW * ratioX));
-        const sh = Math.min(imgH - sy, Math.round(cropH * ratioY));
-
-        const cropCanvas = document.createElement('canvas');
-        cropCanvas.width = sw;
-        cropCanvas.height = sh;
-        const ctx = cropCanvas.getContext('2d');
-        ctx.fillStyle = '#0b111e';
-        ctx.fillRect(0, 0, sw, sh);
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-
-        return new Promise((resolve, reject) => {
-            cropCanvas.toBlob(blob => {
-                if (blob) resolve(blob);
-                else reject(new Error('Failed to generate PNG blob'));
-            }, 'image/png');
-        });
-    }
-
-    if (copyPngBtn) {
-        copyPngBtn.addEventListener('click', async () => {
-            if (!cy) return;
-            try {
-                const blob = await generateCroppedPngBlob();
-
-                if (navigator.clipboard && window.ClipboardItem) {
-                    await navigator.clipboard.write([
-                        new ClipboardItem({ 'image/png': blob })
-                    ]);
-                    flashButtonSuccess(copyPngBtn, 'Copied PNG!');
-                } else {
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `pop2008_graph_${currentScope}_${currentMode}.png`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    flashButtonSuccess(copyPngBtn, 'Downloaded PNG');
-                }
-            } catch (err) {
-                console.error('Failed to copy PNG:', err);
-                flashButtonError(copyPngBtn, 'Failed');
-            }
-        });
-    }
-
-    if (copySvgBtn) {
-        copySvgBtn.addEventListener('click', async () => {
-            if (!cy) return;
-            try {
-                let svgString = '';
-                if (typeof cy.svg === 'function') {
-                    svgString = cy.svg({
-                        full: false,
-                        bg: '#0b111e'
-                    });
-                }
-
-                if (!svgString) {
-                    throw new Error('SVG generation returned empty');
-                }
-
-                const { cropX, cropY, cropW, cropH } = getViewportCropBounds();
-                if (typeof DOMParser !== 'undefined') {
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(svgString, 'image/svg+xml');
-                    const svgEl = doc.querySelector('svg');
-                    if (svgEl) {
-                        svgEl.setAttribute('viewBox', `${cropX} ${cropY} ${cropW} ${cropH}`);
-                        svgEl.setAttribute('width', cropW);
-                        svgEl.setAttribute('height', cropH);
-                        svgString = new XMLSerializer().serializeToString(doc);
-                    }
-                }
-
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(svgString);
-                    flashButtonSuccess(copySvgBtn, 'Copied SVG!');
-                } else {
-                    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `pop2008_graph_${currentScope}_${currentMode}.svg`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    flashButtonSuccess(copySvgBtn, 'Downloaded SVG');
-                }
-            } catch (err) {
-                console.error('Failed to copy SVG:', err);
-                flashButtonError(copySvgBtn, 'Failed');
-            }
-        });
-    }
+    });
 }
-setupExportControls();
+setupCopyButton($('copyPngBtn'), 'PNG', pngBlob, blob => navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]));
+setupCopyButton($('copySvgBtn'), 'SVG', svgBlob, async blob => navigator.clipboard.writeText(await blob.text()));
+
+// ---------------------------------------------------------------------------
+// Initial render
+// ---------------------------------------------------------------------------
+updateLegend();
+updateNavbarHeight();
+cy.resize(); // the legend has just changed the size of the canvas
+renderGraph();

@@ -30,14 +30,14 @@
             <select id="scopeFilter" class="btn toolbar-select" aria-label="Scope filter">
                 <option value="main" selected>Main Game</option>
                 <optgroup label="Story Acts">
-                    <option value="act1">Act 1: Temple Corruption</option>
-                    <option value="act2">Act 2: The Fertile Grounds</option>
-                    <option value="act3">Act 3: Epilogue & Final</option>
+                    <option value="act1">Act 1: Canyon and Temple</option>
+                    <option value="act2">Act 2: Healing the Fertile Grounds</option>
+                    <option value="act3">Act 3: Ahriman and the Ending</option>
                     <option value="dlc">Epilogue DLC</option>
                 </optgroup>
-                <optgroup label="Ruined Citadel">
+                <optgroup label="The Citadel">
                     <option value="RC1_FertileGround">Windmills</option>
-                    <option value="RC2_FertileGround">Martyrs' Tower</option>
+                    <option value="RC2_FertileGround">Martyr's Tower</option>
                     <option value="RC5_SE_FertileGround">Sun Temple</option>
                     <option value="RC4_FertileGround">Marshalling Ground</option>
                 </optgroup>
@@ -47,13 +47,13 @@
                     <option value="OB5_FertileGround">The Reservoir</option>
                     <option value="OB4_FertileGround">Construction Yard</option>
                 </optgroup>
-                <optgroup label="Royal Palace">
+                <optgroup label="The Palace">
                     <option value="HC1_FertileGround">Spire of Dreams</option>
                     <option value="HC2_FertileGround_001">Royal Gardens</option>
                     <option value="HC5_FertileGround">Royal Spire</option>
                     <option value="HC4_FertileGround">Coronation Hall</option>
                 </optgroup>
-                <optgroup label="City of Light">
+                <optgroup label="The City">
                     <option value="LR1_FertileGround">Tower of Ormazd</option>
                     <option value="LR4_FertileGround">Queen's Tower</option>
                     <option value="LR2_004_FertileGround">Tower of Ahriman</option>
@@ -81,10 +81,10 @@
     </div>
 
     <div class="app-container">
-        <div class="tree-viewport" id="treeViewport">
+        <div class="tree-viewport">
             <div id="treeLegend" class="tree-legend"></div>
             <div id="cy"></div>
-            <div class="mobile-peek-bar" id="mobilePeekBar" style="display: none;">
+            <div class="mobile-peek-bar" id="mobilePeekBar">
                 <div class="peek-content">
                     <span class="peek-badge" id="peekBadge">Item</span>
                     <strong class="peek-title" id="peekTitle">Select a node</strong>
@@ -99,12 +99,12 @@
             <div class="sheet-drag-handle" id="sheetDragHandle"></div>
             <div class="inspector-header">
                 <div class="inspector-header-top">
-                    <h2 id="inspectName" style="font-size: 1.15rem; word-break: break-word;">Select a Node</h2>
+                    <h2 class="inspector-name" id="inspectName">Select a Node</h2>
                     <button class="sheet-close-btn" id="sheetCloseBtn" aria-label="Close details">✕</button>
                 </div>
-                <div style="display: flex; gap: 12px; margin-top: 6px; flex-wrap: wrap; font-size: 0.78rem; align-items: baseline;">
-                    <div><span style="color: var(--text-muted);">ID:</span> <code id="inspectId" class="meta-value" style="color: var(--accent-blue); word-break: break-all;">-</code></div>
-                    <div><span style="color: var(--text-muted);">Hash:</span> <span id="inspectHash" class="meta-value" style="color: var(--text-muted);">-</span></div>
+                <div class="inspector-ids">
+                    <div>ID: <code id="inspectId">-</code></div>
+                    <div>Hash: <span id="inspectHash">-</span></div>
                 </div>
             </div>
 
@@ -142,6 +142,17 @@
                 <div>
                     <div class="section-title">Completes When</div>
                     <ul id="inspectCompletionList" class="conn-list"></ul>
+                    <p class="logic-source">Read from the PC game files, not tested in game. A scene can only start while its mission is unlocked and its area is loaded. A signal is a message from something in the level, such as a plate or lever that is used, or from another scene. Coordinates are the game's own x, y, z.</p>
+                </div>
+
+                <div>
+                    <div class="section-title">Its Scenes Wait For</div>
+                    <ul id="inspectDrivenByList" class="conn-list"></ul>
+                </div>
+
+                <div>
+                    <div class="section-title">Its Scenes Drive</div>
+                    <ul id="inspectDrivesList" class="conn-list"></ul>
                 </div>
 
                 <div>
@@ -155,12 +166,7 @@
                 </div>
 
                 <div>
-                    <div class="section-title">Scenes</div>
-                    <ul id="inspectScenesList" class="conn-list"></ul>
-                </div>
-
-                <div>
-                    <div class="section-title">Completion Actions</div>
+                    <div class="section-title">Mission Actions</div>
                     <ul id="inspectActionsList" class="conn-list"></ul>
                 </div>
 

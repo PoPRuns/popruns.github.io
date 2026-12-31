@@ -16,6 +16,7 @@
     --accent-amber: var(--gold-bright);
     --accent-emerald: #34d399;
     --accent-rose: #fb7185;
+    --accent-pink: #f472b6;
     --accent-red: #ef4444;
     --accent-cyan: #22d3ee;
     --accent-orange: #fb923c;
@@ -31,9 +32,6 @@
 html {
     min-height: 100%;
     background: #000000 url('/static/images/pop_2008_map_bg.webp') no-repeat center center fixed;
-    -webkit-background-size: cover;
-    -moz-background-size: cover;
-    -o-background-size: cover;
     background-size: cover;
 }
 
@@ -43,30 +41,29 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    background: transparent;
-    margin: 0;
     overflow-x: hidden;
     overflow-y: auto;
 }
 
-header {
-    background: var(--bg-panel);
-    border-bottom: 1px solid var(--border-color);
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    z-index: 10;
+/* Shared looks */
+.detail-card,
+.conn-item,
+.scene-card,
+.raw-view {
+    background: var(--bg-base);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px;
 }
 
-.navbar-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--text-main);
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.meta-value,
+.inspector-ids code,
+.inspector-ids span,
+.conn-id,
+.logic-code,
+.logic-coords,
+.raw-view {
+    font-family: ui-monospace, SFMono-Regular, monospace;
 }
 
 /* App Toolbar */
@@ -125,33 +122,26 @@ header {
 .search-section {
     flex: 1 1 240px;
     max-width: 380px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.search-section input[type="text"] {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 140px;
 }
 
 .inspector-toggle-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--bg-node);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
     white-space: nowrap;
+    max-width: 100%;
+}
+
+.inspector-toggle-btn i {
     flex-shrink: 0;
-    cursor: pointer;
-    transition: all 0.2s ease;
+}
+
+#inspectToggleLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .inspector-toggle-btn:hover {
-    background: var(--bg-node-hover);
-    border-color: var(--accent-blue);
     color: var(--accent-blue);
 }
 
@@ -161,7 +151,10 @@ header {
     color: var(--accent-blue);
 }
 
-.sheet-drag-handle {
+/* Only shown on phones, see the end of the file */
+.sheet-drag-handle,
+.sheet-backdrop,
+.mobile-peek-bar {
     display: none;
 }
 
@@ -185,34 +178,16 @@ header {
     border-color: var(--accent-rose);
 }
 
-.sheet-backdrop {
-    display: none;
-}
-
-.mobile-peek-bar {
-    display: none;
-}
-
-@media (min-width: 769px) {
-    .mobile-peek-bar {
-        display: none !important;
-    }
-}
-
-.toolbar {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-
 input[type="text"] {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 140px;
     background: var(--bg-base);
     border: 1px solid var(--border-color);
     border-radius: 6px;
     padding: 7px 12px;
     font-size: 0.85rem;
     color: var(--text-main);
-    width: 260px;
     outline: none;
     transition: border-color 0.2s;
 }
@@ -261,8 +236,7 @@ input[type="text"]:focus {
     flex-direction: column;
     height: 100%;
     position: relative;
-    box-sizing: border-box;
-    background: #090d16;
+    background: var(--bg-base);
 }
 
 #cy {
@@ -276,45 +250,6 @@ input[type="text"]:focus {
     position: relative;
     outline: none;
     box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.85);
-}
-
-.node-label {
-    font-weight: 600;
-}
-
-.badge-pill {
-    font-size: 0.65rem;
-    font-weight: 600;
-    padding: 2px 6px;
-    border-radius: 4px;
-    text-transform: uppercase;
-}
-
-.badge-list {
-    background: rgba(192, 132, 252, 0.15);
-    color: var(--accent-purple);
-}
-
-.badge-sequencer {
-    background: rgba(56, 189, 248, 0.15);
-    color: var(--accent-blue);
-}
-
-.badge-fertile {
-    background: rgba(52, 211, 153, 0.15);
-    color: var(--accent-emerald);
-}
-
-.badge-dlc {
-    background: rgba(251, 113, 133, 0.15);
-    color: var(--accent-rose);
-}
-
-.badge-gate-and,
-.badge-gate-or {
-    background: rgba(248, 250, 252, 0.12);
-    color: var(--text-main);
-    border: 1px dashed var(--border-color);
 }
 
 .req-condition-tag {
@@ -334,36 +269,15 @@ input[type="text"]:focus {
 
 .cond-inverted {
     background: rgba(239, 68, 68, 0.16);
-    color: var(--accent-red, #ef4444);
+    color: var(--accent-red);
     border: 1px solid rgba(239, 68, 68, 0.4);
     font-weight: 600;
 }
 
-.cond-required {
-    background: rgba(52, 211, 153, 0.15);
-    color: var(--accent-emerald);
-    border: 1px solid rgba(52, 211, 153, 0.3);
-}
-
-.cond-alternative {
-    background: rgba(251, 191, 36, 0.12);
-    color: var(--accent-amber);
-    border: 1px dashed rgba(251, 191, 36, 0.4);
-}
-
-.cond-completes {
-    background: rgba(192, 132, 252, 0.15);
-    color: var(--accent-purple);
-    border: 1px solid rgba(192, 132, 252, 0.35);
-    font-weight: 600;
-}
-
-.cond-unconfirmed {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-muted);
-    border: 1px dashed var(--border-color);
-    font-style: italic;
-    text-transform: none;
+.cond-drives {
+    background: rgba(244, 114, 182, 0.15);
+    color: var(--accent-pink);
+    border: 1px solid rgba(244, 114, 182, 0.4);
 }
 
 .btn-active {
@@ -421,14 +335,10 @@ input[type="text"]:focus {
     border-left: none;
 }
 
-/* ---------------------------------------------------------------------
-   Offscreen node indicators
-   Small clickable arrows pinned to the edge of the graph canvas, pointing
-   toward currently-highlighted nodes that have scrolled out of view.
-   Color matches the selection-state legend (white=focus, cyan=upstream,
-   orange=downstream) so it reads as the same relationship, just reaching
-   past the visible edge.
-   --------------------------------------------------------------------- */
+/* Offscreen indicators
+   Small clickable arrows on the edge of the graph canvas that point at the
+   highlighted nodes outside of it, in the colours of the "Selected node" legend.
+   --pin keeps an indicator on the inside of the edge it sits on. */
 .offscreen-overlay {
     position: absolute;
     inset: 0;
@@ -438,19 +348,18 @@ input[type="text"]:focus {
 
 .offscreen-indicator {
     position: absolute;
-    transform: translate(-50%, -50%);
+    transform: var(--pin);
     pointer-events: auto;
     cursor: pointer;
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 8px 3px 4px;
+    padding: 3px 8px 3px 6px;
     border-radius: 12px;
     background: rgba(15, 23, 42, 0.94);
     border: 1px solid currentColor;
     font-size: 0.68rem;
     font-weight: 600;
-    color: var(--text-main);
     white-space: nowrap;
     max-width: 180px;
     transition: transform 0.15s, background-color 0.15s;
@@ -458,41 +367,31 @@ input[type="text"]:focus {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
-.offscreen-indicator.offscreen-edge-right {
-    transform: translate(-100%, -50%);
+.offscreen-indicator:hover {
+    transform: var(--pin) scale(1.08);
+    filter: brightness(1.2);
+}
+
+.offscreen-edge-top { --pin: translate(-50%, 0); }
+.offscreen-edge-bottom { --pin: translate(-50%, -100%); }
+
+.offscreen-edge-left {
+    --pin: translate(0, -50%);
+    padding-left: 4px;
+}
+
+.offscreen-edge-right {
+    --pin: translate(-100%, -50%);
     flex-direction: row-reverse;
     padding: 3px 4px 3px 8px;
 }
-.offscreen-indicator.offscreen-edge-right:hover {
-    transform: translate(-100%, -50%) scale(1.08);
-}
 
-.offscreen-indicator.offscreen-edge-left {
-    transform: translate(0, -50%);
-    padding: 3px 8px 3px 4px;
-}
-.offscreen-indicator.offscreen-edge-left:hover {
-    transform: translate(0, -50%) scale(1.08);
-}
-
-.offscreen-indicator.offscreen-edge-top {
-    transform: translate(-50%, 0);
-    padding: 3px 8px 3px 6px;
-}
-.offscreen-indicator.offscreen-edge-top:hover {
-    transform: translate(-50%, 0) scale(1.08);
-}
-
-.offscreen-indicator.offscreen-edge-bottom {
-    transform: translate(-50%, -100%);
-    padding: 3px 8px 3px 6px;
-}
-.offscreen-indicator.offscreen-edge-bottom:hover {
-    transform: translate(-50%, -100%) scale(1.08);
-}
-
-.offscreen-indicator:hover {
-    filter: brightness(1.2);
+.offscreen-more {
+    --pin: translate(-100%, -100%);
+    color: var(--accent-blue);
+    background: rgba(56, 189, 248, 0.2);
+    font-weight: 700;
+    padding: 4px 10px;
 }
 
 .offscreen-arrow {
@@ -502,7 +401,7 @@ input[type="text"]:focus {
     border-top: 5px solid transparent;
     border-bottom: 5px solid transparent;
     border-left: 7px solid currentColor;
-    transform: rotate(var(--arrow-angle, 0deg));
+    transform: rotate(var(--arrow-angle));
 }
 
 .offscreen-label {
@@ -513,22 +412,6 @@ input[type="text"]:focus {
 .offscreen-focus { color: var(--accent-white); }
 .offscreen-incoming { color: var(--accent-cyan); }
 .offscreen-outgoing { color: var(--accent-orange); }
-
-.offscreen-indicator.offscreen-more {
-    transform: translate(-100%, -100%);
-    color: var(--accent-blue);
-    background: rgba(56, 189, 248, 0.2);
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 12px;
-}
-.offscreen-indicator.offscreen-more:hover {
-    transform: translate(-100%, -100%) scale(1.1);
-}
-
-.collapsed>ul {
-    display: none;
-}
 
 /* Inspector Aside */
 aside {
@@ -555,6 +438,26 @@ aside {
     background: rgba(9, 13, 22, 0.4);
 }
 
+.inspector-name {
+    font-size: 1.15rem;
+    word-break: break-word;
+}
+
+.inspector-ids {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.inspector-ids code {
+    color: var(--accent-blue);
+    word-break: break-all;
+}
+
 .inspector-body {
     padding: 20px;
     display: flex;
@@ -575,29 +478,10 @@ aside {
 }
 
 .detail-card {
-    background: var(--bg-base);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
     padding: 12px;
 }
 
-.meta-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    font-size: 0.825rem;
-}
-
-.meta-row:last-child {
-    margin-bottom: 0;
-}
-
-.meta-label {
-    color: var(--text-muted);
-}
-
 .meta-value {
-    font-family: ui-monospace, SFMono-Regular, monospace;
     color: var(--text-main);
 }
 
@@ -609,10 +493,6 @@ aside {
 }
 
 .conn-item {
-    background: var(--bg-base);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 10px;
     font-size: 0.825rem;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -633,6 +513,22 @@ aside {
     padding: 4px 2px;
 }
 
+.conn-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.conn-note {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.conn-action {
+    font-size: 0.78rem;
+}
+
 .completion-note {
     font-size: 0.8rem;
     color: var(--text-muted);
@@ -640,18 +536,94 @@ aside {
     line-height: 1.4;
 }
 
-.raw-view {
-    font-family: ui-monospace, SFMono-Regular, monospace;
-    font-size: 0.72rem;
-    background: var(--bg-base);
-    padding: 12px;
-    border-radius: 6px;
-    overflow-x: auto;
-    color: var(--text-muted);
-    border: 1px solid var(--border-color);
+/* Scene logic: what a scene waits for */
+.scene-card {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
-/* Legend Toggle Items */
+.logic-label {
+    margin-top: 10px;
+    margin-bottom: 2px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent-amber);
+}
+
+.logic-code {
+    font-size: 0.72rem;
+    color: var(--accent-blue);
+    overflow-wrap: anywhere;
+}
+
+.logic-link {
+    color: var(--accent-pink);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.logic-box,
+.logic-cond {
+    margin: 4px 0 4px 2px;
+    padding-left: 8px;
+    border-left: 2px solid var(--border-color);
+}
+
+.logic-coords {
+    font-size: 0.72rem;
+}
+
+.logic-sub,
+.logic-note,
+.logic-source {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.logic-source {
+    margin-top: 6px;
+}
+
+.logic-not,
+.logic-stop {
+    color: var(--accent-red);
+}
+
+.logic-done {
+    color: var(--accent-emerald);
+}
+
+.logic-list,
+.logic-steps {
+    margin: 4px 0 4px 18px;
+}
+
+.logic-list li,
+.logic-steps li {
+    margin-bottom: 4px;
+}
+
+.logic-details {
+    margin-top: 10px;
+}
+
+.logic-details summary {
+    cursor: pointer;
+    color: var(--accent-amber);
+    font-size: 0.75rem;
+}
+
+.raw-view {
+    padding: 12px;
+    font-size: 0.72rem;
+    overflow-x: auto;
+    color: var(--text-muted);
+}
+
 .legend-toggle-item {
     display: inline-flex;
     align-items: center;
@@ -697,8 +669,6 @@ aside {
     .app-container {
         display: flex;
         flex-direction: column;
-        height: calc(100vh - var(--navbar-height));
-        height: calc(100dvh - var(--navbar-height));
         position: relative;
     }
 
@@ -743,7 +713,7 @@ aside {
         pointer-events: auto;
     }
 
-    aside#inspectorAside {
+    #inspectorAside {
         position: fixed;
         left: 0;
         right: 0;
@@ -761,18 +731,11 @@ aside {
         z-index: 90;
         transform: translateY(100%);
         transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-        display: flex;
-        flex-direction: column;
-        opacity: 1 !important;
-        pointer-events: auto !important;
+        opacity: 1;
+        pointer-events: auto;
     }
 
-    .app-container.aside-collapsed aside#inspectorAside {
-        border-left: none;
-        opacity: 1 !important;
-    }
-
-    aside#inspectorAside.sheet-open {
+    #inspectorAside.sheet-open {
         transform: translateY(0);
     }
 
@@ -794,22 +757,9 @@ aside {
     }
 
     .sheet-close-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
         width: 28px;
         height: 28px;
-        border-radius: 50%;
-        background: var(--bg-base);
-        border: 1px solid var(--border-color);
-        color: var(--text-muted);
-        cursor: pointer;
         font-size: 0.9rem;
-    }
-
-    .sheet-close-btn:hover {
-        color: var(--text-main);
-        border-color: var(--accent-rose);
     }
 
     .inspector-toggle-btn {
