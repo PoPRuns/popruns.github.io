@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoP 2008 Routes</title>
+    <link rel="icon" type="image/png" href="https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752">
+    <link rel="stylesheet" href="/static/theme.css">
+    <link rel="stylesheet" href="/static/components.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="/static/js/navbar.js" defer></script>
+</head>
+
+<body>
+    <popruns-navbar tagline="PoP 2008 Routes">
+        <a href="../" class="nav-link" title="PoP 2008 Hub">
+            <i class="fa fa-arrow-left"></i>
+            <span class="nav-link-text">PoP 2008</span>
+        </a>
+    </popruns-navbar>
+
+    <div class="route-header panel">
+        <div id="route-title"></div>
+        <div class="route-buttons">
+            <button id="edit-button" type="button" aria-pressed="false"><i class="fa fa-pen"></i> Edit</button>
+            <button id="copy-button" type="button"><i class="fa fa-link"></i> <span id="copy-label">Copy link</span></button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <section class="map-column">
+            <svg id="map" viewBox="18 36 462 296" xmlns="http://www.w3.org/2000/svg">
+                <g id="layer-ways"></g>
+                <g id="layer-route"></g>
+                <g id="layer-places"></g>
+            </svg>
+
+            <div class="panel">
+                <div class="player">
+                    <button id="previous-button" type="button" title="Previous step (left arrow)"><i class="fa fa-step-backward"></i></button>
+                    <button id="play-button" type="button" title="Play"><i class="fa fa-play"></i></button>
+                    <button id="next-button" type="button" title="Next step (right arrow)"><i class="fa fa-step-forward"></i></button>
+                    <input id="step-slider" type="range" min="0" step="1" aria-label="Step">
+                    <button id="overview-button" type="button" aria-pressed="true">Whole route</button>
+                </div>
+
+                <div class="legend">
+                    <span><i class="line walk"></i>Walk</span>
+                    <span><i class="line fast"></i>Fast travel</span>
+                    <span><i class="line warp"></i>Ledgewarp</span>
+                    <span><i class="line die"></i>Deathwarp</span>
+                    <span data-by="elikawalk" hidden><i class="line elikawalk"></i>Elikawalk</span>
+                    <span data-by="airwalk" hidden><i class="line airwalk"></i>Airwalk</span>
+                    <span><i class="dot healed"></i>Healed</span>
+                    <span><i class="dot beaten"></i>Boss beaten</span>
+                    <span><i class="dot seeds"></i>Seeds</span>
+                </div>
+
+                <div id="caption" aria-live="polite"></div>
+                <div id="status"></div>
+            </div>
+        </section>
+
+        <section class="list-column panel">
+            <div id="editor" hidden></div>
+            <ol id="route-list"></ol>
+            <div id="list-legend" class="legend"></div>
+        </section>
+    </div>
+
+    <script type="module" src="app.js"></script>
+    <script src="/static/js/footer.js" defer></script>
+</body>
+
+</html>
