@@ -1264,7 +1264,7 @@ const link = (withStep) => {
     const code = encode(route);
     const url = new URL(location.pathname, location.origin);
     if (code) url.searchParams.set("route", code);
-    if (withStep && current !== null && !isEmpty()) url.searchParams.set("step", stopIndex() + 1);
+    if (withStep && current !== null && stopIndex() > 0) url.searchParams.set("step", stopIndex() + 1); // a route opens at the first step
     return url.href;
 };
 
@@ -1278,7 +1278,7 @@ const openLink = () => {
     }
     route = decode(code);
     const step = Number(parameters.get("step"));
-    if (step) goTo(step - 1);
+    goTo(step > 0 ? step - 1 : 0);
 };
 
 /* ===== Page ===== */

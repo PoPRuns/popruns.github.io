@@ -24,7 +24,7 @@ const FIRST_EVENT = 42; // to 51, in the order of EVENTS
 const SEEDS = 52; // in the level you come from
 const SEEDS_TOWARDS = 53; // on its half of the path to the level that follows
 const SEEDS_AHEAD = 54; // the same, towards the place you go to next
-const OTHER_HALF = 56; // seeds on the other half of the path that was just named
+const OTHER_HALF = 56; // seeds on the other half of the path that the last seeds were on
 const BACK = 58;
 const OTHER = 59; // the seeds that follow are not in the level you come from, or the ledge storage is towards this level
 const STORAGE = 60; // ledge storage on the way. Mostly the route itself tells where
@@ -36,7 +36,12 @@ const START_PLATES = 63;
 const char = (number) => ALPHABET[number];
 const placeChar = (id) => char(PLACES.findIndex((place) => place.id === id));
 const keyOf = (table, number) => Object.keys(table).find((key) => table[key] === number);
-const isOtherHalf = (pick, before) => Boolean(before?.to) && pick.of === before.to && pick.to === before.of;
+
+/** The seeds before, if they are on a path. Ledge storage that was set up in between makes no difference, unless it names a path itself */
+const lastOnPath = (picks) => {
+    const before = picks.findLast(({ type, towards }) => type !== "storage" || towards);
+    return before?.type === "seeds" && before.to ? before : null;
+};
 
 /* ===== The name: one character for each of the first group, two for the second, four for anything else ===== */
 
@@ -73,7 +78,7 @@ const encodePick = (pick, before, from, to) => {
     if (pick.type === "storage") return (pick.towards ? char(OTHER) + placeChar(pick.towards) : "") + char(STORAGE);
 
     const count = pick.count ? char(COUNT) + char(pick.count) : "";
-    if (isOtherHalf(pick, before)) return char(OTHER_HALF) + count;
+    if (before && pick.of === before.to && pick.to === before.of) return char(OTHER_HALF) + count;
     return (pick.of === from ? "" : char(OTHER) + placeChar(pick.of))
         + (!pick.to ? char(SEEDS) : pick.to === to ? char(SEEDS_AHEAD) : char(SEEDS_TOWARDS) + placeChar(pick.to))
         + count;
@@ -89,7 +94,7 @@ export const encode = (route) => {
     }
     route.steps.slice(1).forEach((step, index) => {
         const from = route.steps[index].at;
-        code += step.picks.map((pick, i) => encodePick(pick, step.picks[i - 1], from, step.at)).join("")
+        code += step.picks.map((pick, i) => encodePick(pick, lastOnPath(step.picks.slice(0, i)), from, step.at)).join("")
             + (step.by === "walk" ? "" : char(ARRIVALS[step.by]))
             + placeChar(step.at) + step.actions.map(encodeAction).join("");
     });
@@ -127,7 +132,7 @@ export const decode = (code) => {
         const arrival = keyOf(ARRIVALS, number);
         const action = keyOf(ACTIONS, number);
         const event = EVENTS[number - FIRST_EVENT];
-        const before = picks.at(-1);
+        const before = lastOnPath(picks);
 
         if (PLACES[number]) {
             const id = placeOf(number);
@@ -142,10 +147,11 @@ export const decode = (code) => {
         else if (number === SEEDS) addSeeds(other ?? step.at);
         else if (number === SEEDS_TOWARDS) addSeeds(other ?? step.at, placeOf(next()));
         else if (number === SEEDS_AHEAD) addSeeds(other ?? step.at, AHEAD);
-        else if (number === OTHER_HALF && before?.to) addSeeds(before.to, before.of);
-        else if (number === COUNT && before?.type === "seeds") {
-            before.count = next();
-            if (!before.count) throw damaged();
+        else if (number === OTHER_HALF && before) addSeeds(before.to, before.of);
+        else if (number === COUNT && picks.at(-1)?.type === "seeds") {
+            const count = next();
+            if (!count) throw damaged();
+            picks.at(-1).count = count;
         }
         else if (number === BACK) picks.push({ type: "back" });
         else if (number === OTHER) other = placeOf(next());
