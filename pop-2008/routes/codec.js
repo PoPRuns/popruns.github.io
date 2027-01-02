@@ -3,138 +3,163 @@
  *
  * Every character stands for one thing: a place, a way of getting there, or something done there.
  * A step is written in the order it is played: the seeds picked up since the last place, how you
- * get to the next place, the place, and what you do there.
+ * get to the next place, the place, and what you do there. The name of the route comes first.
+ * Left out is what goes without saying: that a route starts at Spawn, that you walk, and that the
+ * number of seeds is not known.
  * Links that people have shared must keep working, so never change or reuse a number below.
  */
 import { PLACES } from "./map.js";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-const VERSION = "A";
-
-// 0 to 39 are the places, in the order of PLACES
-const ARRIVALS = { fast: 40, warp: 41, die: 42, elikawalk: 60, airwalk: 61 };
-const ACTIONS = { heal: 43, boss: 44, red: 48, blue: 49, green: 50, yellow: 51, skip: 52, pass: 59 };
-const SEEDS = 45;
-const SEEDS_TOWARDS = 46;
-const BACK = 47;
-const EVENT = 53;
-const NOTE = 54;
-const TITLE = 55;
-const OLD_VIDEO = 56; // a video address, only in early links and no longer used
-const START_PLATE = 57;
-const SEEDS_OF = 58; // the seeds that follow are not in the level you come from
 
 export const PLATES = ["red", "blue", "yellow", "green"];
-export const EVENTS = ["Dad 1", "Thicc", "Dad 2", "Dad 3", "Mental Realm", "Dad 4", "Ahriman", "The End"];
+export const EVENTS = ["Dad 1", "Thicc", "Dad 2", "Dad 3", "Mental Realm", "Dad 4", "Ahriman", "The End", "Ledge storage", "Barrier skip"];
 export const MAX_SEEDS = 63;
+
+// 0 to 27 are the places, in the order of PLACES. 28 would be Spawn, which is never written
+const SPAWN = "Spawn";
+const ARRIVALS = { fast: 29, warp: 30, die: 31, elikawalk: 32, airwalk: 33 };
+const ACTIONS = { heal: 34, boss: 35, red: 36, blue: 37, green: 38, yellow: 39, skip: 40, pass: 41 };
+const FIRST_EVENT = 42; // to 51, in the order of EVENTS
+const SEEDS = 52; // in the level you come from
+const SEEDS_TOWARDS = 53; // on its half of the path to the level that follows
+const SEEDS_AHEAD = 54; // the same, towards the place you go to next
+const OTHER_HALF = 56; // seeds on the other half of the path that was just named
+const BACK = 58;
+const OTHER = 59; // the seeds that follow are not in the level you come from, or the ledge storage is towards this level
+const STORAGE = 60; // ledge storage on the way. Mostly the route itself tells where
+const NAME = 61; // the name of the route follows, up to NAME_END
+const COUNT = 62; // how many seeds were just picked up
+const START_PLATES = 63;
+// 28, 55 and 57 are free. Links in the first format have one of them as their second character, so they are refused
 
 const char = (number) => ALPHABET[number];
 const placeChar = (id) => char(PLACES.findIndex((place) => place.id === id));
 const keyOf = (table, number) => Object.keys(table).find((key) => table[key] === number);
+const isOtherHalf = (pick, before) => Boolean(before?.to) && pick.of === before.to && pick.to === before.of;
 
-const encodeText = (text) => {
-    const bytes = new TextEncoder().encode(text.slice(0, 300));
-    const body = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-    return char(body.length >> 6) + char(body.length & 63) + body;
+/* ===== The name: one character for each of the first group, two for the second, four for anything else ===== */
+
+const COMMON = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz %()+-.,:&";
+const RARE = "0123456789!\"#$*/;<=>?@[\\]^_`{|}~'";
+const NAME_END = 62;
+const NOT_COMMON = 63;
+
+const encodeName = (name) => name.slice(0, 300).split("").map((letter) => {
+    if (COMMON.includes(letter)) return char(COMMON.indexOf(letter));
+    if (RARE.includes(letter)) return char(NOT_COMMON) + char(RARE.indexOf(letter));
+    const unit = letter.charCodeAt(0);
+    return char(NOT_COMMON) + char(RARE.length + (unit >> 12)) + char(unit >> 6 & 63) + char(unit & 63);
+}).join("") + char(NAME_END);
+
+const decodeName = (next) => {
+    let name = "";
+    while (true) {
+        const common = next();
+        if (common === NAME_END) return name;
+        if (common !== NOT_COMMON) {
+            name += COMMON[common];
+            continue;
+        }
+        const rare = next();
+        name += RARE[rare] ?? String.fromCharCode((rare - RARE.length << 12) + (next() << 6) + next());
+    }
 };
 
-const encodePick = (pick, lastPlace) => {
+/* ===== The route ===== */
+
+const encodePick = (pick, before, from, to) => {
     if (pick.type === "back") return char(BACK);
-    return (pick.of === lastPlace ? "" : char(SEEDS_OF) + placeChar(pick.of))
-        + (pick.to ? char(SEEDS_TOWARDS) + placeChar(pick.to) : char(SEEDS))
-        + char(pick.count ?? 0);
+    if (pick.type === "storage") return (pick.towards ? char(OTHER) + placeChar(pick.towards) : "") + char(STORAGE);
+
+    const count = pick.count ? char(COUNT) + char(pick.count) : "";
+    if (isOtherHalf(pick, before)) return char(OTHER_HALF) + count;
+    return (pick.of === from ? "" : char(OTHER) + placeChar(pick.of))
+        + (!pick.to ? char(SEEDS) : pick.to === to ? char(SEEDS_AHEAD) : char(SEEDS_TOWARDS) + placeChar(pick.to))
+        + count;
 };
 
-const encodeAction = (action) => {
-    switch (action.type) {
-        case "event": return char(EVENT) + char(EVENTS.indexOf(action.name));
-        case "note": return char(NOTE) + encodeText(action.text);
-        default: return char(ACTIONS[action.type]);
-    }
-};
+const encodeAction = ({ type, name }) => char(type === "event" ? FIRST_EVENT + EVENTS.indexOf(name) : ACTIONS[type]);
 
+/** The route must start at Spawn */
 export const encode = (route) => {
-    let code = VERSION;
-    if (route.title) code += char(TITLE) + encodeText(route.title);
-    for (const plate of route.startPlates) code += char(START_PLATE) + char(PLATES.indexOf(plate));
-    let lastPlace = null;
-    for (const step of route.steps) {
-        code += step.picks.map((pick) => encodePick(pick, lastPlace)).join("");
-        if (step.by !== "walk") code += char(ARRIVALS[step.by]);
-        code += placeChar(step.at) + step.actions.map(encodeAction).join("");
-        lastPlace = step.at;
+    let code = route.title ? char(NAME) + encodeName(route.title) : "";
+    if (route.startPlates.length) {
+        code += char(START_PLATES) + char(PLATES.reduce((sum, plate, index) => sum + (route.startPlates.includes(plate) << index), 0));
     }
+    route.steps.slice(1).forEach((step, index) => {
+        const from = route.steps[index].at;
+        code += step.picks.map((pick, i) => encodePick(pick, step.picks[i - 1], from, step.at)).join("")
+            + (step.by === "walk" ? "" : char(ARRIVALS[step.by]))
+            + placeChar(step.at) + step.actions.map(encodeAction).join("");
+    });
     return code;
 };
 
-const damaged = () => new Error("This link is incomplete, damaged, or made with a newer version of the page.");
+const damaged = () => new Error("This link is incomplete, damaged, or made with another version of the page.");
 
 export const decode = (code) => {
-    if (code[0] !== VERSION) throw damaged();
-
-    let at = 1;
+    let at = 0;
     const next = () => {
         const number = ALPHABET.indexOf(code[at++] ?? " ");
         if (number < 0) throw damaged();
         return number;
     };
-    const nextOf = (list) => {
-        const item = list[next()];
-        if (!item) throw damaged();
-        return item;
-    };
-    const nextPlace = () => nextOf(PLACES).id;
-    const nextText = () => {
-        const length = next() * 64 + next();
-        const body = code.slice(at, at += length);
-        if (body.length < length || body.length % 4 === 1 || /[^\w-]/.test(body)) throw damaged();
-        const bytes = atob(body.replaceAll("-", "+").replaceAll("_", "/"));
-        return new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+    const placeOf = (number) => {
+        const id = PLACES[number]?.id;
+        if (!id || id === SPAWN) throw damaged();
+        return id;
     };
 
-    const route = { startPlates: [], steps: [] };
+    const route = { startPlates: [], steps: [{ at: SPAWN, by: "walk", picks: [], actions: [] }] };
+    const AHEAD = "ahead"; // stands for the next place until that is known
     let by = "walk";
     let picks = [];
-    let of = null;
+    let other = null;
+    const addSeeds = (of, to) => {
+        picks.push({ type: "seeds", of, ...(to && { to }) });
+        other = null;
+    };
+
     while (at < code.length) {
         const number = next();
-        if (number < 40) {
-            at--;
-            route.steps.push({ at: nextPlace(), by, picks, actions: [] });
-            by = "walk";
-            picks = [];
-            continue;
-        }
-
         const step = route.steps.at(-1);
         const arrival = keyOf(ARRIVALS, number);
-        if (number === TITLE) route.title = nextText();
-        else if (number === OLD_VIDEO) nextText();
-        else if (number === START_PLATE) route.startPlates.push(nextOf(PLATES));
-        else if (arrival) by = arrival;
-        else if (!step) throw damaged();
-        else if (number === BACK) picks.push({ type: "back" });
-        else if (number === SEEDS_OF) of = nextPlace();
-        else if (number === SEEDS || number === SEEDS_TOWARDS) {
-            const pick = { type: "seeds", of: of ?? step.at };
-            if (number === SEEDS_TOWARDS) pick.to = nextPlace();
-            const count = next();
-            if (count) pick.count = count;
-            picks.push(pick);
-            of = null;
-        } else {
-            const action = { type: keyOf(ACTIONS, number) };
-            if (number === EVENT) {
-                action.type = "event";
-                action.name = nextOf(EVENTS);
-            } else if (number === NOTE) {
-                action.type = "note";
-                action.text = nextText();
-            }
-            if (!action.type) throw damaged();
-            step.actions.push(action);
+        const action = keyOf(ACTIONS, number);
+        const event = EVENTS[number - FIRST_EVENT];
+        const before = picks.at(-1);
+
+        if (PLACES[number]) {
+            const id = placeOf(number);
+            picks.forEach((pick) => ["of", "to"].forEach((key) => { if (pick[key] === AHEAD) pick[key] = id; }));
+            route.steps.push({ at: id, by, picks, actions: [] });
+            by = "walk";
+            picks = [];
         }
+        else if (arrival) by = arrival;
+        else if (action) step.actions.push({ type: action });
+        else if (event) step.actions.push({ type: "event", name: event });
+        else if (number === SEEDS) addSeeds(other ?? step.at);
+        else if (number === SEEDS_TOWARDS) addSeeds(other ?? step.at, placeOf(next()));
+        else if (number === SEEDS_AHEAD) addSeeds(other ?? step.at, AHEAD);
+        else if (number === OTHER_HALF && before?.to) addSeeds(before.to, before.of);
+        else if (number === COUNT && before?.type === "seeds") {
+            before.count = next();
+            if (!before.count) throw damaged();
+        }
+        else if (number === BACK) picks.push({ type: "back" });
+        else if (number === OTHER) other = placeOf(next());
+        else if (number === STORAGE) {
+            picks.push({ type: "storage", ...(other && { towards: other }) });
+            other = null;
+        }
+        else if (number === START_PLATES) {
+            const plates = next();
+            route.startPlates = PLATES.filter((plate, index) => plates >> index & 1);
+        }
+        else if (number === NAME) route.title = decodeName(next);
+        else throw damaged();
     }
-    if (picks.length || of || by !== "walk") throw damaged();
+    if (picks.length || other || by !== "walk") throw damaged();
     return route;
 };

@@ -5,6 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PoP 2008 Routes</title>
+    <meta name="description" content="Interactive map for Prince of Persia (2008) speedrun routes. Play a route step by step, or make your own and share it as a link.">
+    <meta name="theme-color" content="#d39c0a">
+
+    <!-- Link previews. They are the same for every route: the route is in the address, and previews don't run scripts.
+         There is no og:url, because it would point every shared route at the empty page. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PoPRuns">
+    <meta property="og:title" content="PoP 2008 Routes">
+    <meta property="og:description" content="Interactive map for Prince of Persia (2008) speedrun routes. Play a route step by step, or make your own and share it as a link.">
+    <meta property="og:image" content="https://popruns.github.io/pop-2008/routes/embed.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="675">
+    <meta property="og:image:alt" content="Map of the levels in Prince of Persia (2008)">
+    <meta name="twitter:card" content="summary_large_image">
+
     <link rel="icon" type="image/png" href="https://www.speedrun.com/static/theme/9wp0mv83/favicon.png?v=67ce752">
     <link rel="stylesheet" href="/static/theme.css">
     <link rel="stylesheet" href="/static/components.css">
@@ -22,7 +37,13 @@
 
     <div class="route-header panel">
         <div id="route-title"></div>
+        <div id="route-fields" hidden>
+            <input id="name-field" placeholder="Name of the route" aria-label="Name of the route">
+            <div id="start-plates"><span>Plates owned from the start</span></div>
+        </div>
         <div class="route-buttons">
+            <button id="undo-button" type="button" hidden>Undo</button>
+            <button id="clear-button" type="button" hidden>Clear all</button>
             <button id="edit-button" type="button" aria-pressed="false"><i class="fa fa-pen"></i> Edit</button>
             <button id="copy-button" type="button"><i class="fa fa-link"></i> <span id="copy-label">Copy link</span></button>
         </div>
@@ -33,7 +54,9 @@
             <svg id="map" viewBox="18 36 462 296" xmlns="http://www.w3.org/2000/svg">
                 <g id="layer-ways"></g>
                 <g id="layer-route"></g>
+                <g id="layer-seeds"></g>
                 <g id="layer-places"></g>
+                <g id="layer-marks"></g>
             </svg>
 
             <div class="panel">
@@ -52,6 +75,7 @@
                     <span><i class="line die"></i>Deathwarp</span>
                     <span data-by="elikawalk" hidden><i class="line elikawalk"></i>Elikawalk</span>
                     <span data-by="airwalk" hidden><i class="line airwalk"></i>Airwalk</span>
+                    <span id="storage-legend" hidden><i class="storage-mark"></i>Ledge storage</span>
                     <span><i class="dot healed"></i>Healed</span>
                     <span><i class="dot beaten"></i>Boss beaten</span>
                     <span><i class="dot seeds"></i>Seeds</span>
@@ -64,8 +88,10 @@
 
         <section class="list-column panel">
             <div id="editor" hidden></div>
-            <ol id="route-list"></ol>
-            <div id="list-legend" class="legend"></div>
+            <div id="list-scroll">
+                <ol id="route-list"></ol>
+                <div id="list-legend" class="legend"></div>
+            </div>
         </section>
     </div>
 

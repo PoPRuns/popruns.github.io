@@ -49,7 +49,8 @@ select {
     cursor: pointer;
 }
 
-select option {
+select option,
+select optgroup {
     color: white;
     background: #10202c;
 }
@@ -99,8 +100,32 @@ button[aria-pressed="true"] {
     font-weight: bold;
 }
 
+#route-fields,
+#start-plates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+#route-fields {
+    flex: 1;
+    gap: 8px 20px;
+}
+
+#name-field {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+#start-plates > span {
+    font-size: 13px;
+    color: #ffffffb3;
+}
+
 .route-buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -116,7 +141,9 @@ button[aria-pressed="true"] {
 /* ===== Map ===== */
 
 #map {
+    scroll-margin-top: 65px; /* stays clear of the navigation bar */
     display: block;
+    overflow: visible; /* for the glow around the lowest places */
     width: 100%;
     max-height: max(300px, calc(100vh - 298px)); /* leaves room for the text below it */
 }
@@ -132,8 +159,8 @@ button[aria-pressed="true"] {
     stroke-dasharray: 2 3;
 }
 
-.way.barrier {
-    stroke-dasharray: 4 3;
+.way.under {
+    visibility: hidden;
 }
 
 .barrier-mark {
@@ -185,13 +212,22 @@ button[aria-pressed="true"] {
     filter: drop-shadow(0 0 5px aqua) drop-shadow(0 0 5px aqua);
 }
 
-.editing .place {
+.adding .place:not(.spawn) {
     cursor: pointer;
 }
 
-.editing .place:hover .bubble {
+.adding .place:not(.spawn) .bubble {
     stroke: aqua;
-    stroke-width: 2;
+}
+
+.adding .place:not(.spawn):hover .bubble {
+    stroke-width: 3;
+}
+
+.adding .place.spawn,
+.panel[inert] > *,
+[inert]:not(.panel) {
+    opacity: 0.4;
 }
 
 .place text {
@@ -308,7 +344,8 @@ text.area {
 /* ===== Playing the route ===== */
 
 .playing .move.walk.now,
-.move.drawing {
+#map .move.drawing,
+#map .move.part {
     animation: none;
 }
 
@@ -328,6 +365,27 @@ text.area {
 .playing .barrier-mark {
     transition: opacity 0.4s;
 }
+
+.storage {
+    fill: var(--warp);
+    stroke: white;
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 1px black);
+}
+
+.storage.current {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(1.7);
+    filter: drop-shadow(0 0 2px aqua) drop-shadow(0 0 4px aqua);
+}
+
+.storage.just-landed {
+    animation: land 0.35s ease-out;
+}
+
+@keyframes land { from { transform: none; } 50% { transform: scale(2.2); } }
 
 .seed-dot.waiting {
     visibility: hidden;
@@ -439,6 +497,14 @@ text.area {
 
 .legend .healed { background: var(--healed); }
 .legend .beaten { background: var(--beaten); }
+.storage-mark {
+    width: 8px;
+    height: 8px;
+    border: 1px solid white;
+    background: var(--warp);
+    transform: rotate(45deg);
+}
+
 .legend .dot.seeds { width: 6px; height: 6px; background: var(--seeds); }
 
 /* ===== List ===== */
@@ -479,8 +545,18 @@ text.area {
     overflow-y: auto;
 }
 
-/* The editor and the list scroll as one */
+#list-scroll {
+    display: contents;
+}
+
+/* The editor stays in view above the list. Only a very low window scrolls them as one */
 .editing .list-column {
+    overflow-y: auto;
+}
+
+.editing #list-scroll {
+    display: block;
+    min-height: 150px;
     overflow-y: auto;
 }
 
@@ -595,6 +671,18 @@ button.row:hover {
     background: var(--seeds);
 }
 
+/* Only in the editor: a path without anything on it */
+.row.empty-path {
+    grid-auto-rows: 17px;
+    color: #ffffff80;
+}
+
+.row.empty-path .picks {
+    gap: 5px;
+    margin-left: 0;
+    font-size: 11px;
+}
+
 .pickup {
     display: inline-flex;
     align-items: center;
@@ -618,6 +706,13 @@ button.pickup.now {
     border-color: aqua;
 }
 
+.storage-part {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
 .connector {
     width: 1.05em;
     height: 0.9em;
@@ -636,7 +731,6 @@ button.pickup.now {
 .heal { color: var(--healed); text-align: center; }
 .boss { color: #ff7a80; text-align: center; }
 .tag { color: var(--gold); }
-.note { color: #ffffffc4; font-style: italic; }
 
 .empty {
     color: #ffffffb3;
@@ -646,6 +740,7 @@ button.pickup.now {
 /* ===== Editor ===== */
 
 #editor {
+    flex: none;
     display: grid;
     gap: 12px;
     padding-bottom: 14px;
@@ -666,7 +761,8 @@ button.pickup.now {
     color: #ffffffb3;
 }
 
-#editor button {
+#editor button,
+#start-plates button {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -677,11 +773,6 @@ button.pickup.now {
 #editor .hint {
     margin: 0;
     line-height: 1.45;
-}
-
-#editor .field {
-    flex: 1 1 130px;
-    min-width: 0;
 }
 
 #editor .count {
@@ -705,11 +796,20 @@ button.pickup.now {
         max-height: none;
     }
 
+    .editing .list-column {
+        max-height: calc(100vh - 77px); /* fits below the bar at the top */
+    }
+
     #list-legend {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
         gap: 6px 4px;
     }
 
+    #start-plates > span {
+        width: 100%;
+    }
+
+    .route-buttons button,
     #overview-button {
         padding-inline: 8px;
         font-size: 13px;

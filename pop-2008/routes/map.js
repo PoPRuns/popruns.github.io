@@ -3,13 +3,13 @@
  * The shapes are the same as on the Playlists page, plus the canyon in the bottom left.
  */
 
-// The position of a place in this list is its code in route links: only ever add to the end
+// The position of a place in this list is its number in route links, so never change the order
 export const PLACES = [
     { id: "T", name: "the Temple", kind: "temple", x: 244, y: 280.2, r: 38.9 },
 
-    { id: "F1", name: "the first canyon fight", kind: "canyon", x: 50, y: 300, r: 10 },
-    { id: "F2", name: "the second canyon fight", kind: "canyon", x: 100, y: 315, r: 10 },
-    { id: "F3", name: "the third canyon fight", kind: "canyon", x: 152, y: 308, r: 10 },
+    { id: "F1", name: "the first canyon fight", kind: "canyon", x: 141, y: 319, r: 10 },
+    { id: "F2", name: "the second canyon fight", kind: "canyon", x: 171, y: 319, r: 10 },
+    { id: "F3", name: "the third canyon fight", kind: "canyon", x: 201, y: 319, r: 10 },
 
     { id: "KG", name: "King's Gate", kind: "level", x: 156.2, y: 253 },
     { id: "ST", name: "Sun Temple", kind: "level", x: 123.5, y: 239.5 },
@@ -39,7 +39,7 @@ export const PLACES = [
     { id: "CoL", name: "City of Light", kind: "level", x: 417.8, y: 196.2 },
     { id: "WF", name: "Warrior's Fortress", kind: "boss", boss: "Warrior", x: 449.3, y: 165.9 },
 
-    { id: "Spawn", name: "Spawn", kind: "spawn", x: 37, y: 264, r: 12 },
+    { id: "Spawn", name: "Spawn", kind: "spawn", x: 108, y: 319, r: 12 },
 ];
 PLACES.forEach((place) => place.r ??= 13);
 
@@ -71,16 +71,19 @@ export const BARRIERS = [
     { x: 291.7, y: 246.4, angle: 45.5 },
 ];
 
-// J1 to J3 are the three junctions between the desert and the regions, J4 is where the canyon comes out at a barrier
+// J1 to J3 are the three junctions between the desert and the regions
 export const WAYS = [
-    ["Spawn", "F1", "M 37 264 C 31 278 38 290 50 300"],
-    ["F1", "F2", "M 50 300 C 62 318 82 306 100 315"],
-    ["F2", "F3", "M 100 315 C 118 324 134 300 152 308"],
-    ["F3", "T", "M 152 308 C 172 317 188 304 208.5 295.5"],
-    ["F3", "J4", "M 152 308 C 176 297 196 272 201.8 243.6", "barrier"],
+    ["Spawn", "F1", "M 108 319 H 141"],
+    ["F1", "F2", "M 141 319 H 171"],
+    ["F2", "F3", "M 171 319 H 201"],
+    ["F3", "T", "M 201 319 L 215.1 306.3"],
 
-    ["T", "J4", "M 214.2 257.2 L 201.8 243.6"],
-    ["J4", "J1", "M 201.8 243.6 L 189.3 230"],
+    // The barrier skip: under the desert, around the Temple and out below a barrier. Only drawn when a route goes there
+    ["F3", "J1", "M 201 319 C 203 310 202.8 301.2 200.5 293.5 A 45.5 45.5 0 0 1 203.8 258.8 Q 208.8 251.3 202.7 244.6 L 189.3 230", "under"],
+    ["F3", "J2", "M 201 319 C 203 310 202.8 301.2 200.5 293.5 A 45.5 45.5 0 0 1 236.5 235.3 Q 245.5 234.7 245.5 225.7 L 245.5 202.8", "under"],
+    ["F3", "J3", "M 201 319 C 210 317 219.5 319.4 227 322.4 A 45.5 45.5 0 0 0 286.4 263.7 Q 282.3 255.7 288.9 249.2 L 305.6 232.8", "under"],
+
+    ["T", "J1", "M 214.2 257.2 L 189.3 230"],
     ["T", "J2", "M 245.5 242 L 245.5 202.8"],
     ["T", "J3", "M 277.8 260.1 L 305.6 232.8"],
 
@@ -110,11 +113,10 @@ export const WAYS = [
     })),
 ].map(([from, to, d, type = "path"]) => ({ from, to, d, type }));
 
-/** The Elikawalk to the edge of King's Gate, from just before the second fight */
-export const ELIKAWALK = "C 90 297 112 297 132 286 C 152 275 181 270 181.5 247 C 181.6 241 180.5 237 175.7 235.5";
+/** Where the Elikawalk from just before the second fight gets to: on this path, this far along its line. The canyon is placed so that it goes straight */
+export const ELIKAWALK_END = { at: "KG", towards: "CL", share: 0.23 };
 
 const JUNCTIONS = { J1: { x: 189.3, y: 230 }, J2: { x: 245.5, y: 202.8 }, J3: { x: 305.6, y: 232.8 } };
-JUNCTIONS.J4 = JUNCTIONS.J1; // so that the barrier skip stays the shortest walk from the canyon to the levels next to the desert
 const spot = (id) => PLACE[id] ?? JUNCTIONS[id];
 const wayLength = ({ from, to }) => {
     const [a, b] = [spot(from), spot(to)];
@@ -135,6 +137,7 @@ export const walk = (from, to) => {
         open.sort((a, b) => best[a].length - best[b].length);
         const here = open.shift();
         if (here === to) return best[to].path;
+        if (here === "T" && ["canyon", "spawn"].includes(PLACE[from].kind)) continue; // the barriers are in the way
         for (const exit of exits[here]) {
             const length = best[here].length + wayLength(exit.way);
             if (length < (best[exit.to]?.length ?? Infinity)) {
